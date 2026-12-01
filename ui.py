@@ -3,7 +3,7 @@ import requests, threading
 from bpy.props import *
 from bpy.app.handlers import persistent
 from bpy.app.translations import pgettext_iface
-from . import lib, Modifier, MaskModifier, UDIM, ListItem, Decal, modifier_common, BaseOperator
+from . import lib, Modifier, MaskModifier, UDIM, ListItem, Decal, modifier_common, BaseOperator, world_brush
 from .common import *
 
 USE_CACHE_DELTA_MS = 250
@@ -4672,6 +4672,10 @@ def draw_layers_ui(context, layout, node):
                 row.operator('paint.y_toggle_eraser', text=label)
 
         in_texture_paint_mode = obj.mode == 'TEXTURE_PAINT'
+
+        if obj.type == 'MESH' and in_texture_paint_mode:
+            bbox = col.box()
+            world_brush.draw_world_brush_ui(bbox, context)
 
         if obj.type == 'MESH' and ((layer.type == 'IMAGE' and not mask_image) or (mask_image and mask_socket_input_name == 'Alpha')) and not override_image:
 
