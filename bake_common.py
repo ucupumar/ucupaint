@@ -3638,6 +3638,10 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
                 # Remove temp vcol
                 vcols.remove(temp_vcol)
 
+    # Change bit depth
+    if not bt.hdr and img.is_float:
+        img = image_ops.toggle_image_bit_depth(img)
+
     # Replace old image
     if old_img: 
         replace_image(old_img, img)
