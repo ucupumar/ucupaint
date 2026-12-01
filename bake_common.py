@@ -2895,7 +2895,45 @@ def copy_vcol_channels(source, target, source_idx, target_idx):
     target_nvcol2D[:, target_idx] = temp_nvcol2D[:, source_idx]
     target.data.foreach_set('color', target_nvcol)   
 
-def normalize_image(image, value_span=1.0, channels=[]):
+def normalize_image_using_numpy(image, value_span=1.0, channel_ids=[]):
+    T = time.time()
+    print('NORMALIZE: Doing Normalize pass on', image.name + '...')
+
+    if image.source == 'TILED': tilenums = [tile.number for tile in image.tiles]
+    else: tilenums = [1001]
+
+    for tilenum in tilenums:
+
+        # Swap tile to 1001 to access the data
+        if tilenum != 1001:
+            UDIM.swap_tile(image, 1001, tilenum)
+
+        width, height = image.size
+        num_channels = image.channels  # Usually 4 (RGBA)
+
+        pixels = numpy.empty(width * height * num_channels, dtype=numpy.float32)
+        image.pixels.foreach_get(pixels)
+
+        # Reshape
+        pixels = pixels.reshape((height, width, num_channels))
+
+        # Divide then add
+        pixels[:, :, channel_ids] /= value_span
+        pixels[:, :, channel_ids] += 0.5
+
+        # Update image
+        image.pixels.foreach_set(pixels.ravel())
+        image.update()
+
+        # Swap back the tile
+        if tilenum != 1001:
+            UDIM.swap_tile(image, 1001, tilenum)
+
+    print('NORMALIZE:', image.name, 'normalize pass is done in', '{:0.2f}'.format(time.time() - T), 'seconds!')
+
+    return image
+
+def normalize_image_using_compositor(image, value_span=1.0, channel_ids=[]):
     T = time.time()
     print('NORMALIZE: Doing Normalize pass on', image.name + '...')
 
@@ -2907,7 +2945,7 @@ def normalize_image(image, value_span=1.0, channels=[]):
     tree = get_compositor_node_tree(scene)
     composite = get_compositor_output_node(tree)
 
-    if not any(channels): channels = [0, 1, 2]
+    if not any(channel_ids): channel_ids = [0, 1, 2]
 
     # Load image
     image_node = tree.nodes.new('CompositorNodeImage')
@@ -2923,7 +2961,7 @@ def normalize_image(image, value_span=1.0, channels=[]):
     # Multiply add nodes
     maths = []
     for i in range(4):
-        if i in channels:
+        if i in channel_ids:
             m = tree.nodes.new('ShaderNodeMath')
             m.operation = 'MULTIPLY_ADD'
             m.inputs[1].default_value = 1 / (value_span) #*2) # Multiplier
@@ -3036,7 +3074,8 @@ def normalize_height_image_by_pixel(bt, image):
     idx_to_use = ids_to_use[0]
     height_span = get_image_channel_span_value(image, idx_to_use)
 
-    normalize_image(image, value_span=height_span, channels=ids_to_use)
+    #normalize_image_using_numpy(image, value_span=height_span, channel_ids=ids_to_use)
+    normalize_image_using_compositor(image, value_span=height_span, channel_ids=ids_to_use)
 
     return height_span
 
