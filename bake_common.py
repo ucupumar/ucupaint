@@ -2895,10 +2895,7 @@ def copy_vcol_channels(source, target, source_idx, target_idx):
     target_nvcol2D[:, target_idx] = temp_nvcol2D[:, source_idx]
     target.data.foreach_set('color', target_nvcol)   
 
-def normalize_image_using_numpy(image, value_span=1.0, channel_ids=[]):
-    T = time.time()
-    print('NORMALIZE: Doing Normalize pass on', image.name + '...')
-
+def normalize_image(image, value_span=1.0, channel_ids=[]):
     if image.source == 'TILED': tilenums = [tile.number for tile in image.tiles]
     else: tilenums = [1001]
 
@@ -2929,92 +2926,6 @@ def normalize_image_using_numpy(image, value_span=1.0, channel_ids=[]):
         if tilenum != 1001:
             UDIM.swap_tile(image, 1001, tilenum)
 
-    print('NORMALIZE:', image.name, 'normalize pass is done in', '{:0.2f}'.format(time.time() - T), 'seconds!')
-
-    return image
-
-def normalize_image_using_compositor(image, value_span=1.0, channel_ids=[]):
-    T = time.time()
-    print('NORMALIZE: Doing Normalize pass on', image.name + '...')
-
-    # Preparing settings
-    book = prepare_composite_settings(use_hdr=image.is_float)
-    scene = bpy.context.scene
-
-    # Set up compositor
-    tree = get_compositor_node_tree(scene)
-    composite = get_compositor_output_node(tree)
-
-    if not any(channel_ids): channel_ids = [0, 1, 2]
-
-    # Load image
-    image_node = tree.nodes.new('CompositorNodeImage')
-    image_node.image = image
-
-    # Separate and Combine Color
-    sep = tree.nodes.new('CompositorNodeSeparateColor')
-    comb = tree.nodes.new('CompositorNodeCombineColor')
-
-    # Connect
-    tree.links.new(image_node.outputs[0], sep.inputs['Image'])
-
-    # Multiply add nodes
-    maths = []
-    for i in range(4):
-        if i in channel_ids:
-            m = tree.nodes.new('ShaderNodeMath')
-            m.operation = 'MULTIPLY_ADD'
-            m.inputs[1].default_value = 1 / (value_span) #*2) # Multiplier
-            m.inputs[2].default_value = 0.5 # Addend
-            maths.append(m)
-
-            tree.links.new(sep.outputs[i], m.inputs[0])
-            tree.links.new(m.outputs[0], comb.inputs[i])
-        else:
-            tree.links.new(sep.outputs[i], comb.inputs[i])
-
-    tree.links.new(comb.outputs[0], composite.inputs[0])
-
-    if image.source == 'TILED': tilenums = [tile.number for tile in image.tiles]
-    else: tilenums = [1001]
-
-    # Get temporary filepath
-    ext = 'exr' if image.is_float else 'png'
-    filepath = os.path.join(tempfile.gettempdir(), 'TEST_RENDER__.' + ext)
-
-    for tilenum in tilenums:
-
-        # Swap tile to 1001 to access the data
-        if tilenum != 1001:
-            UDIM.swap_tile(image, 1001, tilenum)
-
-        # Set render resolution
-        scene.render.resolution_x = image.size[0]
-        scene.render.resolution_y = image.size[1]
-
-        # Render image!
-        bpy.ops.render.render()
-
-        # Save the image
-        render_result = next(img for img in bpy.data.images if img.type == "RENDER_RESULT")
-        render_result.save_render(filepath)
-        temp_image = bpy.data.images.load(filepath)
-
-        # Copy image pixels
-        copy_image_pixels(temp_image, image)
-
-        # Remove temp image
-        remove_datablock(bpy.data.images, temp_image)
-        os.remove(filepath)
-
-        # Swap back the tile
-        if tilenum != 1001:
-            UDIM.swap_tile(image, 1001, tilenum)
-
-    # Recover settings
-    recover_composite_settings(book)
-
-    print('NORMALIZE:', image.name, 'normalize pass is done in', '{:0.2f}'.format(time.time() - T), 'seconds!')
     return image
 
 def get_image_channel_span_value(image, channel_idx=0):
@@ -3060,6 +2971,9 @@ def get_image_channel_span_value(image, channel_idx=0):
     return value_span
 
 def normalize_height_image_by_pixel(bt, image):
+    T = time.time()
+    print('NORMALIZE: Doing Normalize pass on', image.name + '...')
+
     yp = bt.id_data.yp
 
     # Get bake target channel that point to height channel
@@ -3074,8 +2988,9 @@ def normalize_height_image_by_pixel(bt, image):
     idx_to_use = ids_to_use[0]
     height_span = get_image_channel_span_value(image, idx_to_use)
 
-    #normalize_image_using_numpy(image, value_span=height_span, channel_ids=ids_to_use)
-    normalize_image_using_compositor(image, value_span=height_span, channel_ids=ids_to_use)
+    normalize_image(image, value_span=height_span, channel_ids=ids_to_use)
+
+    print('NORMALIZE:', image.name, 'normalize pass is done in', '{:0.2f}'.format(time.time() - T), 'seconds!')
 
     return height_span
 
