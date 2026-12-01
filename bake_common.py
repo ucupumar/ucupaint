@@ -3302,6 +3302,11 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
                 ):
                 img.filepath = filepath
 
+        elif img.source == 'TILED' and normalize_height_using_pixel_values:
+            # Fill tiles for normalized height using pixel
+            for tilenum in tilenums:
+                UDIM.fill_tile(img, tilenum, color, width, height)
+
         # Set the colorspace
         if use_hdr:
             img.colorspace_settings.name = get_linear_color_name()
