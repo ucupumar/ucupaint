@@ -3638,10 +3638,6 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
                 # Remove temp vcol
                 vcols.remove(temp_vcol)
 
-    # Change bit depth
-    if not bt.hdr and img.is_float:
-        img = image_ops.toggle_image_bit_depth(img)
-
     # Replace old image
     if old_img: 
         replace_image(old_img, img)
@@ -3668,6 +3664,10 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
     if any_height_ch and ((height_root_ch and height_root_ch.use_height_normalize) or normalize_height_using_pixel_values):
         max_value_node = check_new_node(tree, bt, 'max_value_node', 'ShaderNodeValue', 'Max '+height_root_ch.name+' Value')
         max_value_node.outputs[0].default_value = max_height_value
+
+    # Change bit depth
+    if not bt.hdr and img.is_float:
+        img = image_ops.toggle_image_bit_depth(img)
 
     # Remove nodes
     simple_remove_node(mat.node_tree, tex, remove_data = tex.image != img and img != None)
