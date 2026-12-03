@@ -1012,8 +1012,8 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
             create_link(tree, bump_process.outputs['Normal'], source.inputs['Normal'])
         elif 'Normal' in source.inputs: create_link(tree, get_essential_node(tree, GEOMETRY)['Normal'], source.inputs['Normal'])
 
-    # Connect input layer
-    if layer.type.startswith('INPUT_'):
+    # Connect input bundle layer
+    if is_layer_a_bundle_input(layer):
         soc = get_essential_node(tree, TREE_START).get(layer.name)
         if soc: create_link(tree, soc, source.inputs[0])
 
@@ -1092,6 +1092,8 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
         # This is to avoid solid alpha value if 'Alpha' socket is used.
         if layer.type in {'IMAGE', 'VCOL'} and ch.override:
             outp = source.outputs.get('Color')
+        elif layer.type == 'INPUT_SOCKET' and layer.input_type != 'BUNDLE':
+            outp = source.outputs.get(layer.name)
         elif layer.type == 'PREV_LAYERS':
             outp = source.outputs.get(root_ch.name)
         else: outp = source.outputs.get(ch.socket_input_name)

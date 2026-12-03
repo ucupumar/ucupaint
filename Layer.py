@@ -466,6 +466,12 @@ class YNewLayer(bpy.types.Operator):
         default = 'IMAGE'
     )
 
+    input_type : EnumProperty(
+        name = 'Layer Input Type',
+        items = layer_input_type_items,
+        default = 'COLOR'
+    )
+
     # For image layer
     width : IntProperty(name='Width', default=1024, min=1, max=16384)
     height : IntProperty(name='Height', default=1024, min=1, max=16384)
@@ -998,7 +1004,7 @@ class YNewLayer(bpy.types.Operator):
         right_aligned_label(row, 'Name:')
         row.prop(self, 'name', text='')
 
-        if self.type not in {'GROUP', 'BACKGROUND', 'INPUT_BUNDLE'}:
+        if self.type not in {'GROUP', 'BACKGROUND'} and not (self.type == 'INPUT_SOCKET' and self.input_type == 'BUNDLE'):
             row = split_layout(layout, split_val)
             right_aligned_label(row, 'Channel:')
 
@@ -1061,7 +1067,7 @@ class YNewLayer(bpy.types.Operator):
         if self.type == 'IMAGE':
             BaseOperator.draw_base_image_settings(self, layout, split_val)
 
-        if self.type not in {'VCOL', 'GROUP', 'COLOR', 'BACKGROUND', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_BUNDLE'}:
+        if self.type not in {'VCOL', 'GROUP', 'COLOR', 'BACKGROUND', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}:
             row = split_layout(layout, split_val)
             right_aligned_label(row, text='Mapping:')
 
@@ -1355,7 +1361,8 @@ class YNewLayer(bpy.types.Operator):
             mask_use_prev_normal=self.mask_use_prev_normal, ao_distance=self.ao_distance, normal_space=self.normal_space,
             height_blend_type = self.height_blend_type,
             add_modifier = self.type == 'PREV_LAYERS',
-            modifier_type = self.modifier_type
+            modifier_type = self.modifier_type,
+            input_type = self.input_type
         )
 
         if segment:
@@ -2539,12 +2546,13 @@ class YOpenAssetAsLayer(bpy.types.Operator, ImportHelper, BaseAddMaskProps):
         yp.halt_update = True
         layer = layer_common.add_new_layer(
             group_tree=yp_node.node_tree, layer_name='Input Layer', #tree.name,
-            layer_type='INPUT_BUNDLE', channel_idx=-1,
+            layer_type='INPUT_SOCKET', channel_idx=-1,
             blend_type='MIX', normal_blend_type='MIX',
             normal_map_type='BUMP_MAP', texcoord_type='UV',
             add_mask=self.add_mask, mask_type=self.mask_type, mask_color=self.mask_color, mask_use_hdr=self.mask_use_hdr, 
             mask_uv_name=self.mask_uv_name, mask_width=self.mask_width, mask_height=self.mask_height, 
-            use_image_atlas_for_mask=self.use_image_atlas_for_mask, use_udim_for_mask=self.use_udim_for_mask
+            use_image_atlas_for_mask=self.use_image_atlas_for_mask, use_udim_for_mask=self.use_udim_for_mask,
+            input_type='BUNDLE'
         )
         yp.halt_update = False
 
@@ -4023,7 +4031,7 @@ class YMoveLayer(bpy.types.Operator):
 
         # Check if both of the layer are input bundle layers
         bundle_swap = False
-        if layer.type == 'INPUT_BUNDLE' and neighbor_layer.type == 'INPUT_BUNDLE':
+        if is_layer_a_bundle_input(layer) and is_layer_a_bundle_input(neighbor_layer):
             bundle_swap = True
 
         # Remember all parents and indices
@@ -6604,6 +6612,12 @@ class YLayer(bpy.types.PropertyGroup, Decal.BaseDecal):
         name = 'Layer Type',
         items = layer_type_items,
         default = 'IMAGE'
+    )
+
+    input_type : EnumProperty(
+        name = 'Layer Input Type',
+        items = layer_input_type_items,
+        default = 'COLOR'
     )
 
     intensity_value : FloatProperty(

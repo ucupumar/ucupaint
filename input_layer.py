@@ -88,7 +88,7 @@ class YFixMissingCombineBundleNode(bpy.types.Operator):
         yp = node.node_tree.yp
 
         for layer in yp.layers:
-            if layer.type == 'INPUT_BUNDLE':
+            if is_layer_a_bundle_input(layer):
                 layer_common.check_and_connect_combine_bundle_node(mat, node, layer)
 
         return {'FINISHED'}
@@ -119,7 +119,7 @@ def get_layer_from_combine_bundle_node(bund):
         if link.to_node.type == 'GROUP' and link.to_node.node_tree.yp.is_ypaint_node:
             yp = link.to_node.node_tree.yp
             layer = yp.layers.get(link.to_socket.name)
-            if layer and layer.type != 'INPUT_BUNDLE':
+            if layer and not is_layer_a_bundle_input(layer):
                 layer = None
 
     return layer

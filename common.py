@@ -318,7 +318,7 @@ layer_type_items = (
     ('EDGE_DETECT', 'Edge Detect', ''),
     ('AO', 'Ambient Occlusion', ''),
     ('PREV_LAYERS', 'Previous Layers', ''),
-    ('INPUT_BUNDLE', 'Bundle Input', ''),
+    ('INPUT_SOCKET', 'Input Socket', ''),
 )
 
 mask_type_items = (
@@ -388,7 +388,7 @@ layer_type_labels = {
     'EDGE_DETECT' : 'Edge Detect',
     'AO' : 'Ambient Occlusion',
     'PREV_LAYERS' : 'Previous Layers',
-    'INPUT_BUNDLE' : 'Bundle Input',
+    'INPUT_SOCKET' : 'Input Socket',
 }
 
 mask_type_labels = {
@@ -438,6 +438,14 @@ bake_type_items = (
     ('THICKNESS', 'Thickness', ''),
     ('WIREFRAME', 'Wireframe', ''),
     ('CURVATURE', 'Curvature', ''),
+)
+
+layer_input_type_items = (
+    ('COLOR', 'Color Input', ''),
+    ('VALUE', 'Value Input', ''),
+    ('VECTOR', 'Vector Input', ''),
+    ('BOOLEAN', 'Boolean Input', ''),
+    ('BUNDLE', 'Bundle Input', ''),
 )
 
 image_resolution_items = (
@@ -622,7 +630,7 @@ layer_node_bl_idnames = {
     'MODIFIER' : 'ShaderNodeGroup',
     'AO' : 'ShaderNodeAmbientOcclusion',
     'PREV_LAYERS' : 'NodeGroupInput',
-    'INPUT_BUNDLE' : 'NodeSeparateBundle',
+    'INPUT_SOCKET' : 'NodeGroupInput', #'NodeSeparateBundle',
 }
 
 io_suffix = {
@@ -2700,7 +2708,7 @@ def change_layer_name(yp, obj, src, layer, texes):
         layer.name = get_unique_name(layer.name, bpy.data.images) 
         src.image.name = layer.name
 
-    elif layer.type == 'INPUT_BUNDLE':
+    elif layer.type == 'INPUT_SOCKET':
         name = layer.name
         layer.name = '___TEMP___'
         layer.name = get_unique_name(name, texes) 
@@ -2726,15 +2734,16 @@ def change_layer_name(yp, obj, src, layer, texes):
             layer_inps[0].name = layer.name
 
         # Rename combine bundle node
-        mats = get_all_materials_with_yp_nodes(specific_yp=yp)
-        for mat in mats:
-            yp_nodes = get_nodes_using_yp(mat, yp)
-            for yp_node in yp_nodes:
-                inp = yp_node.inputs.get(layer.name)
-                if inp and len(inp.links) > 0:
-                    comb = inp.links[0].from_node
-                    if comb and comb.type == 'NodeCombineBundle':
-                        comb.label = layer.name
+        if layer.input_type == 'BUNDLE':
+            mats = get_all_materials_with_yp_nodes(specific_yp=yp)
+            for mat in mats:
+                yp_nodes = get_nodes_using_yp(mat, yp)
+                for yp_node in yp_nodes:
+                    inp = yp_node.inputs.get(layer.name)
+                    if inp and len(inp.links) > 0:
+                        comb = inp.links[0].from_node
+                        if comb and comb.type == 'NodeCombineBundle':
+                            comb.label = layer.name
 
     else:
         name = layer.name
@@ -5699,7 +5708,7 @@ def is_height_process_needed(layer):
     height_ch = get_height_channel(layer)
     if not height_ch or not height_ch.enable: return False
 
-    if layer.type in {'INPUT_BUNDLE'}: return False
+    if layer.type in {'INPUT_SOCKET'}: return False
 
     if is_layer_preview_mode_enabled(yp): return True
 
@@ -6373,7 +6382,7 @@ def get_all_baked_channel_images(tree):
 def is_layer_using_vector(layer, exclude_baked=False):
     yp = layer.id_data.yp
 
-    if (not exclude_baked and layer.use_baked) or layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_BUNDLE'}:
+    if (not exclude_baked and layer.use_baked) or layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}:
         return True
 
     for i, ch in enumerate(layer.channels):
@@ -8702,4 +8711,7 @@ def is_layer_preview_mode_enabled(yp):
 
 def is_channel_preview_mode_enabled(yp):
     return yp.preview_mode and (yp.preview_mode_type == 'CHANNEL' or yp.use_baked)
+
+def is_layer_a_bundle_input(layer):
+    return layer.type == 'INPUT_SOCKET' and layer.input_type == 'BUNDLE'
 

@@ -702,6 +702,9 @@ def draw_tex_props(source, layout, entity=None, show_source_input=False):
             if is_input_skipped(inp): continue
             col.prop(inp, 'default_value', text='')
 
+def draw_input_socket_props(entity, source, layout):
+    pass
+
 def draw_input_bundle_props(entity, source, layout):
     ypup = get_user_preferences()
     if ypup.developer_mode:
@@ -2343,6 +2346,17 @@ def draw_base_layer_ui(context, layout, yp, node):
                     rcrow.prop(inputs[input_index + 1], 'default_value', text='')
                 else: row.label(text='', icon='LINKED')
 
+def get_input_socket_icon(input_type):
+    if input_type == 'BUNDLE':
+        return lib.get_icon('NODE_SOCKET_BUNDLE')
+    elif input_type == 'VALUE':
+        return lib.get_icon('NODE_SOCKET_FLOAT')
+    elif input_type == 'VECTOR':
+        return lib.get_icon('NODE_SOCKET_VECTOR')
+    elif input_type == 'BOOLEAN':
+        return lib.get_icon('NODE_SOCKET_BOOLEAN')
+    return lib.get_icon('NODE_SOCKET_RGBA')
+
 def draw_layer_source(context, layout, layer, layer_tree, source, image, vcol, is_a_mesh):
     obj = context.object
     yp = layer.id_data.yp
@@ -2383,9 +2397,11 @@ def draw_layer_source(context, layout, layer, layer_tree, source, image, vcol, i
     elif layer.type == 'PREV_LAYERS':
         icon_value = lib.get_icon('COLLAPSEMENU')
         label += layer.name
-    elif layer.type == 'INPUT_BUNDLE':
-        icon_value = lib.get_icon('NODE_SOCKET_BUNDLE')
-        owner, prop = get_input_bundle_layer_owner_prop(layer)
+    elif layer.type == 'INPUT_SOCKET':
+        icon_value = get_input_socket_icon(layer.input_type)
+        if layer.input_type == 'BUNDLE':
+            owner, prop = get_input_bundle_layer_owner_prop(layer)
+        else: owner, prop = get_input_socket_layer_owner_prop(layer)
         label += getattr(owner, prop)
     else:
         icon_value = lib.get_icon('texture')
@@ -2473,9 +2489,11 @@ def draw_layer_source(context, layout, layer, layer_tree, source, image, vcol, i
         elif layer.type == 'PREV_LAYERS':
             menu_label = 'Adjustment (Previous Layers)'
             icon_value = lib.get_icon('COLLAPSEMENU')
-        elif layer.type == 'INPUT_BUNDLE':
-            icon_value = lib.get_icon('NODE_SOCKET_BUNDLE')
-            owner, prop = get_input_bundle_layer_owner_prop(layer)
+        elif layer.type == 'INPUT_SOCKET':
+            icon_value = get_input_socket_icon(layer.input_type)
+            if layer.input_type == 'BUNDLE':
+                owner, prop = get_input_bundle_layer_owner_prop(layer)
+            else: owner, prop = get_input_socket_layer_owner_prop(layer)
             #menu_label += ' ('+getattr(owner, prop)+')'
             menu_label = getattr(owner, prop)+' ('+menu_label+')'
         else: icon_value = lib.get_icon('texture')
@@ -2516,8 +2534,10 @@ def draw_layer_source(context, layout, layer, layer_tree, source, image, vcol, i
             draw_edge_detect_props(layer, source, ccol, layer=layer)
         elif layer.type == 'AO':
             draw_ao_props(layer, source, ccol, layer=layer)
-        elif layer.type == 'INPUT_BUNDLE':
-            draw_input_bundle_props(layer, source, ccol)
+        elif layer.type == 'INPUT_SOCKET':
+            if layer.input_type == 'BUNDLE':
+                draw_input_bundle_props(layer, source, ccol)
+            else: draw_input_socket_props(layer, source, ccol)
         else: draw_tex_props(source, ccol, entity=layer)
 
         if layer.baked_source == '' and layer.type in {'EDGE_DETECT', 'HEMI', 'AO'}:
@@ -2967,7 +2987,7 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
         # Alpha channel with color channel enabled will not show blend and opacity options
         show_blend_opacity = alpha_ch != ch or (alpha_ch == ch and (not get_channel_enabled(color_ch) or color_ch.unpair_alpha))
 
-        comb = layer_common.get_combine_bundle_node(node, layer) if node and layer.type == 'INPUT_BUNDLE' else None
+        comb = layer_common.get_combine_bundle_node(node, layer) if node and is_layer_a_bundle_input(layer) else None
         combinp = comb.inputs.get(root_ch.name) if comb else None
         combinp_val_is_accessible = combinp and len(combinp.links) == 0
 
@@ -3001,7 +3021,7 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
                 rrrow = ssplit.row(align=True)
                 draw_input_prop(rrrow, ch, 'intensity_value', layer=layer)
 
-            elif root_ch.special_type == 'HEIGHT' and layer.type not in {'INPUT_BUNDLE'}:
+            elif root_ch.special_type == 'HEIGHT' and layer.type not in {'INPUT_SOCKET'}:
                 rrrow = ssplit.row(align=True)
 
                 draw_input_prop(rrrow, ch, 'bump_distance', layer=layer)
@@ -3019,7 +3039,7 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
                     elif ch.override_type != 'DEFAULT':
                         rrrow.prop(ch, 'active_edit', text='', toggle=True, icon_value=lib.get_icon('texture'))
 
-            elif layer.type == 'INPUT_BUNDLE' and combinp_val_is_accessible and not ch.override:
+            elif layer.type == 'INPUT_SOCKET' and combinp_val_is_accessible and not ch.override:
                 rrrow = ssplit.row(align=True)
                 rrrow.prop(combinp, 'default_value', text='')
 
@@ -3144,7 +3164,7 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
             row.label(text='Opacity:')
             draw_input_prop(row, ch, 'intensity_value', layer=layer)
 
-        if layer.type == 'INPUT_BUNDLE' and combinp_val_is_accessible and not ch.override:
+        if layer.type == 'INPUT_SOCKET' and combinp_val_is_accessible and not ch.override:
 
             # Normal Space
             row = mcol.row(align=True)
@@ -3156,7 +3176,7 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
 
         if root_ch.special_type == 'HEIGHT':
 
-            if layer.type not in {'GROUP', 'PREV_LAYERS', 'INPUT_BUNDLE'}:
+            if layer.type not in {'GROUP', 'PREV_LAYERS', 'INPUT_SOCKET'}:
                 # Height
                 row = mcol.row(align=True)
                 row.label(text='', icon='BLANK1')
@@ -3300,7 +3320,7 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
 
                     #row.label(text='', icon='BLANK1')
 
-        if root_ch.special_type == 'NORMAL' and layer.type not in {'GROUP', 'PREV_LAYERS'} and layer.type not in {'INPUT_BUNDLE'}:
+        if root_ch.special_type == 'NORMAL' and layer.type not in {'GROUP', 'PREV_LAYERS'} and layer.type not in {'INPUT_SOCKET'}:
 
             # Normal Strength
             row = mcol.row(align=True)
@@ -4119,7 +4139,7 @@ def any_yp_problems(node, vcols=[]):
         layer_enabled = get_layer_enabled(layer)
 
         # Check for combine bundle node
-        if layer.type == 'INPUT_BUNDLE':
+        if is_layer_a_bundle_input(layer):
             inp = node.inputs.get(layer.name)
             if inp and (len(inp.links) == 0 or inp.links[0].from_node.type != 'NodeCombineBundle'):
                 missing_combine_bundle = True
@@ -5677,6 +5697,28 @@ def get_ch_override_label(layer, ch):
 
     return label
 
+def get_input_socket_layer_owner_prop(layer, yp_node=None):
+    if yp_node == None: yp_node = get_active_ypaint_node()
+
+    inp = yp_node.inputs.get(layer.name)
+
+    first_node = None
+    if inp and len(inp.links) > 0:
+        link = inp.links[0]
+        if link.from_node.bl_idname != 'ShaderNodeNewGeometry':
+            first_node = link.from_node
+
+    if first_node:
+        if first_node.type == 'GROUP':
+            owner = first_node.node_tree
+        else: owner = first_node
+        prop = 'name'
+    else:
+        owner = layer
+        prop = 'name'
+
+    return owner, prop
+
 def get_input_bundle_layer_owner_prop(layer, yp_node=None):
     if yp_node == None: yp_node = get_active_ypaint_node()
 
@@ -5832,9 +5874,12 @@ def layer_listing(layout, layer, show_expand=False):
             row.prop(layer, 'name', text='', emboss=False, icon_value=lib.get_icon(icon_name))
         elif layer.type == 'BACKGROUND': row.prop(layer, 'name', text='', emboss=False, icon_value=lib.get_icon('background'))
         elif layer.type == 'GROUP': row.prop(layer, 'name', text='', emboss=False, icon_value=lib.get_icon('group'))
-        elif layer.type == 'INPUT_BUNDLE':
-            owner, prop = get_input_bundle_layer_owner_prop(layer)
-            row.prop(owner, prop, text='', emboss=False, icon_value=lib.get_icon('NODE_SOCKET_BUNDLE'))
+        elif layer.type == 'INPUT_SOCKET':
+            if layer.input_type == 'BUNDLE':
+                owner, prop = get_input_bundle_layer_owner_prop(layer)
+            else: owner, prop = get_input_socket_layer_owner_prop(layer)
+            icon_value = get_input_socket_icon(layer.input_type)
+            row.prop(owner, prop, text='', emboss=False, icon_value=icon_value)
         else: 
             row.prop(layer, 'name', text='', emboss=False, icon_value=lib.get_icon('texture'))
     else:
@@ -5862,8 +5907,9 @@ def layer_listing(layout, layer, show_expand=False):
                 row.prop(active_override, ae_prop, text='', emboss=False, icon_value=lib.get_icon('background'))
             elif layer.type == 'GROUP': 
                 row.prop(active_override, ae_prop, text='', emboss=False, icon_value=lib.get_icon('group'))
-            elif layer.type == 'INPUT_BUNDLE': 
-                row.prop(active_override, ae_prop, text='', emboss=False, icon_value=lib.get_icon('NODE_SOCKET_BUNDLE'))
+            elif layer.type == 'INPUT_SOCKET': 
+                icon_value = get_input_socket_icon(layer.input_type)
+                row.prop(active_override, ae_prop, text='', emboss=False, icon_value=icon_value)
             else: 
                 row.prop(active_override, ae_prop, text='', emboss=False, icon_value=lib.get_icon('texture'))
         else:
@@ -5887,8 +5933,9 @@ def layer_listing(layout, layer, show_expand=False):
                 row.label(text='', icon_value=lib.get_icon('background'))
             elif layer.type == 'GROUP': 
                 row.label(text='', icon_value=lib.get_icon('group'))
-            elif layer.type == 'INPUT_BUNDLE': 
-                row.label(text='', icon_value=lib.get_icon('NODE_SOCKET_BUNDLE'))
+            elif layer.type == 'INPUT_SOCKET': 
+                icon_value = get_input_socket_icon(layer.input_type)
+                row.label(text='', icon_value=icon_value)
             else: 
                 row.label(text='', icon_value=lib.get_icon('texture'))
 
@@ -6044,7 +6091,7 @@ def layer_listing(layout, layer, show_expand=False):
         else: 
             if image and not image.yia.is_image_atlas and not image.yua.is_udim_atlas: 
                 row.prop(image, 'name', text='', emboss=False)
-            elif layer.type == 'INPUT_BUNDLE':
+            elif layer.type == 'INPUT_SOCKET':
                 owner, prop = get_input_bundle_layer_owner_prop(layer)
                 row.prop(owner, prop, text='', emboss=False)
             else: row.prop(layer, 'name', text='', emboss=False)
@@ -6928,9 +6975,26 @@ def draw_new_texture_layer_menu(layout):
     layout.operator("wm.y_new_layer", text='Wave').type = 'WAVE'
 
 def draw_new_input_layer_menu(layout):
+    c = layout.operator("wm.y_new_layer", text='Color Input', icon='NODE_SOCKET_RGBA')
+    c.type = 'INPUT_SOCKET'
+    c.input_type = 'COLOR'
+
+    c = layout.operator("wm.y_new_layer", text='Value Input', icon='NODE_SOCKET_FLOAT')
+    c.type = 'INPUT_SOCKET'
+    c.input_type = 'VALUE'
+
+    c = layout.operator("wm.y_new_layer", text='Vector Input', icon='NODE_SOCKET_VECTOR')
+    c.type = 'INPUT_SOCKET'
+    c.input_type = 'VECTOR'
+
+    c = layout.operator("wm.y_new_layer", text='Boolean Input', icon='NODE_SOCKET_BOOLEAN')
+    c.type = 'INPUT_SOCKET'
+    c.input_type = 'BOOLEAN'
+
     if is_bl_newer_than(5):
         c = layout.operator("wm.y_new_layer", text='Bundle Input', icon='NODE_SOCKET_BUNDLE')
-        c.type = 'INPUT_BUNDLE'
+        c.type = 'INPUT_SOCKET'
+        c.input_type = 'BUNDLE'
 
 def draw_new_generated_layer_menu(layout):
     if is_bl_newer_than(2, 93):
@@ -8373,14 +8437,16 @@ class YLayerTypeMenu(bpy.types.Menu):
         col.separator()
 
 
-        label = 'Input Bundle'
-        if layer.type == 'INPUT_BUNDLE':
-            owner, prop = get_input_bundle_layer_owner_prop(layer)
+        label = 'Input Socket'
+        if layer.type == 'INPUT_SOCKET':
+            if layer.input_type == 'BUNDLE':
+                owner, prop = get_input_bundle_layer_owner_prop(layer)
+            else: owner, prop = get_input_socket_layer_owner_prop(layer)
             if owner != layer:
                 label += ' ('+getattr(owner, prop)+')'
 
-        icon = 'RADIOBUT_ON' if layer.type == 'INPUT_BUNDLE' else 'RADIOBUT_OFF'
-        col.operator('wm.y_replace_layer_type', text=label, icon=icon).type = 'INPUT_BUNDLE'
+        icon = 'RADIOBUT_ON' if layer.type == 'INPUT_SOCKET' else 'RADIOBUT_OFF'
+        col.operator('wm.y_replace_layer_type', text=label, icon=icon).type = 'INPUT_SOCKET'
 
 class YMaskTypeMenu(bpy.types.Menu):
     bl_idname = "NODE_MT_y_mask_type_menu"

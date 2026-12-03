@@ -238,8 +238,18 @@ def check_all_channel_ios(yp, reconnect=True, specific_layer=None, remove_props=
 
     # Check layer inputs
     for layer in yp.layers:
-        if layer.type == 'INPUT_BUNDLE':
-            create_input(group_tree, layer.name, 'NodeSocketBundle', valid_inputs, input_index)
+        if layer.type == 'INPUT_SOCKET':
+            if layer.input_type == 'VALUE':
+                create_input(group_tree, layer.name, 'NodeSocketFloat', valid_inputs, input_index)
+            elif layer.input_type == 'VECTOR':
+                create_input(group_tree, layer.name, 'NodeSocketVector', valid_inputs, input_index)
+            elif layer.input_type == 'BOOLEAN':
+                create_input(group_tree, layer.name, 'NodeSocketBool', valid_inputs, input_index)
+            elif layer.input_type == 'BUNDLE':
+                create_input(group_tree, layer.name, 'NodeSocketBundle', valid_inputs, input_index)
+            else:
+                create_input(group_tree, layer.name, 'NodeSocketColor', valid_inputs, input_index)
+
             input_index += 1
 
     # Get channel pairs
@@ -682,7 +692,7 @@ def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False)
                     dirty = create_prop_input(ch, 'override_color', valid_inputs, input_index, dirty, float_factor_input_names)
                     input_index += 1
 
-            if layer.type not in {'GROUP', 'INPUT_BUNDLE'}:
+            if layer.type not in {'GROUP', 'INPUT_SOCKET'}:
                 if root_ch.special_type == 'HEIGHT':
                     # Height/bump distance input
                     dirty = create_prop_input(ch, 'bump_distance', valid_inputs, input_index, dirty, float_factor_input_names)
@@ -874,11 +884,17 @@ def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False)
                 dirty = create_input(tree, name, 'NodeSocketFloat', valid_inputs, input_index, dirty)
                 input_index += 1
 
-    if layer.type == 'INPUT_BUNDLE':
-        dirty = create_input(
-            tree, layer.name, 'NodeSocketBundle',
-            valid_inputs, input_index, dirty
-        )
+    if layer.type == 'INPUT_SOCKET':
+        if layer.input_type == 'VALUE':
+            dirty = create_input( tree, layer.name, 'NodeSocketFloat', valid_inputs, input_index, dirty)
+        elif layer.input_type == 'VECTOR':
+            dirty = create_input( tree, layer.name, 'NodeSocketVector', valid_inputs, input_index, dirty)
+        elif layer.input_type == 'BOOLEAN':
+            dirty = create_input( tree, layer.name, 'NodeSocketBool', valid_inputs, input_index, dirty)
+        elif layer.input_type == 'BUNDLE':
+            dirty = create_input( tree, layer.name, 'NodeSocketBundle', valid_inputs, input_index, dirty)
+        else:
+            dirty = create_input( tree, layer.name, 'NodeSocketColor', valid_inputs, input_index, dirty)
         input_index += 1
 
     # Create UV inputs

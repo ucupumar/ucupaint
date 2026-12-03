@@ -1530,7 +1530,7 @@ class YNewYPaintChannel(bpy.types.Operator, BaseOperator.BlendMethodOptions):
 
         # Automatically enable new layer channel for group and background layers
         for layer in yp.layers:
-            if layer.type in {'GROUP', 'BACKGROUND', 'INPUT_BUNDLE'}:
+            if layer.type in {'GROUP', 'BACKGROUND'} or is_layer_a_bundle_input(layer):
                 layer.channels[last_index].enable = True
 
         # Update UI

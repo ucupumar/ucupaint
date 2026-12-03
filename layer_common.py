@@ -26,6 +26,8 @@ def check_layer_source(layer, tree=None, image=None, vcol=None, setup_edge_detec
     # Add source
     if layer.type == 'VCOL':
         source, dirty = check_new_node(tree, layer, 'source', get_vcol_bl_idname(), 'Source', True)
+    elif is_layer_a_bundle_input(layer):
+        source, dirty = check_new_node(tree, layer, 'source', 'NodeSeparateBundle', 'Source', True)
     else: source, dirty = check_new_node(tree, layer, 'source', layer_node_bl_idnames[layer.type], 'Source', True)
 
     if dirty:
@@ -112,7 +114,7 @@ def set_combine_bundle_node_location(layer, yp_node, comb):
 
     for l in yp.layers:
         if l == layer: continue
-        if l.type == 'INPUT_BUNDLE':
+        if is_layer_a_bundle_input(l):
             inp = yp_node.inputs.get(l.name)
             if inp and len(inp.links) > 0:
                 link = inp.links[0]
@@ -220,6 +222,7 @@ def add_new_layer(
         enable=True,
         use_designated_idx = False, designated_index = -1, designated_parent_idx = -1,
         add_modifier=False, modifier_type='RGB_CURVE',
+        input_type='COLOR'
     ):
 
     yp = group_tree.yp
@@ -266,10 +269,11 @@ def add_new_layer(
     # Add layer to group
     layer = yp.layers.add()
     layer.type = layer_type
+    layer.input_type = input_type
     layer.enable = enable
 
     # Set layer name
-    if layer_type == 'INPUT_BUNDLE':
+    if layer_type == 'INPUT_SOCKET':
         layer_name = get_unique_name(layer_name, get_tree_inputs(yp.id_data))
     layer.name = get_unique_name(layer_name, yp.layers)
     layer.original_name = layer.name
@@ -496,7 +500,7 @@ def add_new_layer(
         root_ch = yp.channels[i]
 
         # Set some props to selected channel
-        if layer.type in {'GROUP', 'BACKGROUND', 'INPUT_BUNDLE'} or channel_idx == i or channel_idx == -1:
+        if layer.type in {'GROUP', 'BACKGROUND'} or is_layer_a_bundle_input(layer) or channel_idx == i or channel_idx == -1:
             ch.enable = True
             if root_ch.special_type == 'NORMAL':
                 ch.normal_blend_type = normal_blend_type
@@ -539,35 +543,36 @@ def add_new_layer(
     yp.halt_reconnect = False
     #yp.halt_update = False
 
-    if layer.type == 'INPUT_BUNDLE':
+    if layer.type == 'INPUT_SOCKET':
         # Create node input
         input_outputs.check_all_channel_ios(yp, reconnect=False, specific_layer=layer)
 
-        # Add source socket items based on channels
-        source = get_layer_source(layer)
-        for i, c in enumerate(yp.channels):
-            #if channel_idx != -1 and i != channel_idx: continue
+        if layer.input_type == 'BUNDLE':
+            # Add source socket items based on channels
+            source = get_layer_source(layer)
+            for i, c in enumerate(yp.channels):
+                #if channel_idx != -1 and i != channel_idx: continue
 
-            socket_type = 'FLOAT'
-            # Normal channel will use RGB socket it uses tangent space by default
-            if c.type == 'RGB': # or c.special_type == 'NORMAL':
-                socket_type = 'RGBA'
-            elif c.type == 'VECTOR':
-                socket_type = 'VECTOR'
-            outp = source.bundle_items.new(socket_type=socket_type, name=c.name)
+                socket_type = 'FLOAT'
+                # Normal channel will use RGB socket it uses tangent space by default
+                if c.type == 'RGB': # or c.special_type == 'NORMAL':
+                    socket_type = 'RGBA'
+                elif c.type == 'VECTOR':
+                    socket_type = 'VECTOR'
+                outp = source.bundle_items.new(socket_type=socket_type, name=c.name)
 
-            # Set input socket name
-            ch = layer.channels[i]
-            ori_halt_update = yp.halt_update
-            yp.halt_update = True
-            ch.socket_input_name = c.name
-            yp.halt_update = ori_halt_update
+                # Set input socket name
+                ch = layer.channels[i]
+                ori_halt_update = yp.halt_update
+                yp.halt_update = True
+                ch.socket_input_name = c.name
+                yp.halt_update = ori_halt_update
 
-        # Create combine bundle node
-        yp_nodes = [n for n in mat.node_tree.nodes if n.type == 'GROUP' and n.node_tree==group_tree]
-        if yp_nodes:
-            yp_node = yp_nodes[0]
-            comb = create_new_combine_bundle_node(mat, yp_node, layer, source=source)
+            # Create combine bundle node
+            yp_nodes = [n for n in mat.node_tree.nodes if n.type == 'GROUP' and n.node_tree==group_tree]
+            if yp_nodes:
+                yp_node = yp_nodes[0]
+                comb = create_new_combine_bundle_node(mat, yp_node, layer, source=source)
 
     # Check layer IO
     input_outputs.check_all_layer_channel_io_and_nodes(layer, tree)
@@ -663,7 +668,9 @@ def replace_layer_type(layer, new_type, item_name='', remove_data=False):
         setattr(layer, 'cache_' + new_type.lower(), '')
         cache.label = 'Source'
     else:
-        source = new_node(source_tree, layer, 'source', layer_node_bl_idnames[new_type], 'Source')
+        if is_layer_a_bundle_input(layer):
+            source = new_node(source_tree, layer, 'source', 'NodeSeparateBundle', 'Source')
+        else: source = new_node(source_tree, layer, 'source', layer_node_bl_idnames[new_type], 'Source')
 
         if new_type == 'IMAGE':
             image = bpy.data.images.get(item_name)
@@ -796,7 +803,7 @@ def replace_layer_type(layer, new_type, item_name='', remove_data=False):
         rearrange_yp_nodes(layer.id_data)
 
     # Reconnect combine bundle
-    if layer.type == 'INPUT_BUNDLE':
+    if is_layer_a_bundle_input(layer):
         mats = get_all_materials_with_yp_nodes(specific_yp=yp)
         for mat in mats:
             yp_nodes = get_nodes_using_yp(mat, yp)
@@ -835,7 +842,7 @@ def remove_layer(yp, index, remove_on_disk=False):
     remove_node(source_tree, layer, 'source', remove_on_disk=remove_on_disk)
 
     # Remove combine bundle node
-    if layer.type == 'INPUT_BUNDLE':
+    if is_layer_a_bundle_input(layer):
         yp_nodes = [n for n in mat.node_tree.nodes if n.type == 'GROUP' and n.node_tree==group_tree]
         if yp_nodes:
             yp_node = yp_nodes[0]
@@ -1319,7 +1326,7 @@ def duplicate_layer_nodes_and_images(tree, specific_layers=[], packed_duplicate=
 def any_height_input_layer(yp):
 
     for layer in yp.layers:
-        if layer.type not in {'INPUT_BUNDLE'}: continue
+        if layer.type not in {'INPUT_SOCKET'}: continue
         height_ch = get_height_channel(layer)
         if not height_ch or height_ch.override: return False
 
