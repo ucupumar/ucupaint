@@ -703,7 +703,45 @@ def draw_tex_props(source, layout, entity=None, show_source_input=False):
             col.prop(inp, 'default_value', text='')
 
 def draw_input_socket_props(entity, source, layout):
-    pass
+    node = get_active_ypaint_node()
+    if not node: return
+
+    inp = node.inputs.get(entity.name)
+    if not inp: return
+
+    # Draw unconnected inputs
+    first_node = None
+    col = None
+    if len(inp.links) == 0:
+        pass
+        #if col == None: col = layout.column(align=True)
+        #row = col.row()
+        #row.label(text=inp.name+':')
+        #if inp.type in {'VECTOR', 'CLOSURE', 'BUNDLE'}:
+        #    row.label(text='Not Connected!')
+        #else:
+        #    row.prop(inp, 'default_value', text='')
+    elif first_node == None:
+        link = inp.links[0]
+        first_node = link.from_node
+
+    # Draw inputs from the first connected node
+    if first_node: # and first_node.type != 'NEW_GEOMETRY':
+        col = None
+        for inp in first_node.inputs:
+            if inp.name == '' or inp.type in {'VECTOR', 'CLOSURE', 'BUNDLE'}: continue
+            if len(inp.links) == 0:
+                if col == None: col = layout.column(align=True)
+                row = col.row()
+                row.label(text=inp.name+':')
+                row.prop(inp, 'default_value', text='')
+    else:
+        col = layout.column(align=True)
+        row = col.row()
+        row.label(text='Default Value:')
+        row.prop(inp, 'default_value', text='')
+        row = col.row()
+        row.label(text='Socket input isn\'t connected!', icon='ERROR')
 
 def draw_input_bundle_props(entity, source, layout):
     ypup = get_user_preferences()
@@ -2792,6 +2830,8 @@ def get_layer_channel_input_label(layer, ch, source=None):
         root_ch = yp.channels[get_layer_channel_index(layer, ch)]
         label = 'Group ' if layer.type == 'GROUP' else 'Previous '
         label += root_ch.name
+    elif layer.type == 'INPUT_SOCKET' and layer.input_type != 'BUNDLE':
+        label = 'Input Socket'
     else:
         label = 'Layer'
 
@@ -7462,9 +7502,12 @@ class YLayerChannelInputMenu(bpy.types.Menu):
             op = col.operator('wm.y_set_layer_channel_input', text=label, icon=icon)
             op.socket_name = get_channel_input_socket_name(layer, ch)
         else:
-            if layer.type in {'GROUP', 'PREV_LAYERS'}:
-                label = 'Group ' if layer.type == 'GROUP' else 'Previous '
-                label += root_ch.name
+            if layer.type in {'GROUP', 'PREV_LAYERS'} or (layer.type == 'INPUT_SOCKET' and layer.input_type != 'BUNDLE'):
+                if layer.type in {'GROUP', 'PREV_LAYERS'}:
+                    label = 'Group ' if layer.type == 'GROUP' else 'Previous '
+                    label += root_ch.name
+                else:
+                    label = 'Input Socket ('+layer.name+')'
                 icon = 'RADIOBUT_ON' if not ch.override else 'RADIOBUT_OFF'
                 op = col.operator('wm.y_set_layer_channel_input', text=label, icon=icon)
                 op.socket_name = ch.socket_input_name
