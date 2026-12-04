@@ -1787,6 +1787,8 @@ def update_yp_tree(tree):
     if version_tuple(yp.version) < (3, 1, 0):
         for layer in yp.layers:
             layer.original_name = layer.name
+            for mask in layer.masks:
+                mask.original_name = mask.name
 
     # SECTION II: Updates based on the blender version
 

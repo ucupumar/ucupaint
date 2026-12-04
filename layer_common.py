@@ -853,7 +853,7 @@ def remove_layer(yp, index, remove_on_disk=False):
                     simple_remove_node(mat.node_tree, n)
 
     # Check if layer has input socket
-    is_input_layer = layer.type.startswith('INPUT_')
+    is_input_layer = layer.type.startswith('INPUT_SOCKET')
 
     # Remove baked source
     baked_source = get_layer_source(layer, get_baked=True)

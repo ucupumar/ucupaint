@@ -340,6 +340,7 @@ mask_type_items = (
     ('MODIFIER', 'Modifier', ''),
     ('GABOR', 'Gabor', ''),
     ('AO', 'Ambient Occlusion', ''),
+    ('INPUT_SOCKET', 'Input Socket', ''),
 )
 
 channel_override_type_items = (
@@ -410,6 +411,7 @@ mask_type_labels = {
     'MODIFIER' : 'Modifier',
     'GABOR' : 'Gabor',
     'AO' : 'Ambient Occlusion',
+    'INPUT_SOCKET' : 'Input Socket',
 }
 
 bake_type_items = (
@@ -630,7 +632,7 @@ layer_node_bl_idnames = {
     'MODIFIER' : 'ShaderNodeGroup',
     'AO' : 'ShaderNodeAmbientOcclusion',
     'PREV_LAYERS' : 'NodeGroupInput',
-    'INPUT_SOCKET' : 'NodeGroupInput', #'NodeSeparateBundle',
+    'INPUT_SOCKET' : 'NodeGroupInput',
 }
 
 io_suffix = {
@@ -2698,6 +2700,9 @@ def change_layer_name(yp, obj, src, layer, texes):
 
     yp.halt_update = True
 
+    m1 = re.match(r'^yp\.layers\[(\d+)\]$', layer.path_from_id())
+    m2 = re.match(r'^yp\.layers\[(\d+)\]\.masks\[(\d+)\]$', layer.path_from_id())
+
     if layer.type == 'VCOL':
 
         if obj.type == 'MESH':
@@ -2721,7 +2726,8 @@ def change_layer_name(yp, obj, src, layer, texes):
         inps = [inp for inp in inputs if inp.name == layer.original_name]
 
         # Check layer tree inputs
-        layer_tree = get_tree(layer)
+        if m1: layer_tree = get_tree(layer)
+        else: layer_tree = get_mask_tree(layer)
         layer_inputs = get_tree_inputs(layer_tree)
         layer_inp_names = [inp.name for inp in inputs]
         layer.name = get_unique_name(layer.name, layer_inp_names) 
@@ -2734,7 +2740,7 @@ def change_layer_name(yp, obj, src, layer, texes):
             layer_inps[0].name = layer.name
 
         # Rename combine bundle node
-        if layer.input_type == 'BUNDLE':
+        if hasattr(layer, 'input_type') and layer.input_type == 'BUNDLE':
             mats = get_all_materials_with_yp_nodes(specific_yp=yp)
             for mat in mats:
                 yp_nodes = get_nodes_using_yp(mat, yp)
@@ -2750,8 +2756,6 @@ def change_layer_name(yp, obj, src, layer, texes):
         layer.name = '___TEMP___'
         layer.name = get_unique_name(name, texes) 
 
-    m1 = re.match(r'^yp\.layers\[(\d+)\]$', layer.path_from_id())
-    m2 = re.match(r'^yp\.layers\[(\d+)\]\.masks\[(\d+)\]$', layer.path_from_id())
     if m1:
         group_tree = yp.id_data
 
@@ -2777,8 +2781,7 @@ def change_layer_name(yp, obj, src, layer, texes):
                 else:
                     mask.name = new_mask_name
 
-    if hasattr(layer, 'original_name'):
-        layer.original_name = layer.name
+    layer.original_name = layer.name
 
     yp.halt_update = False
 
@@ -3616,7 +3619,7 @@ def get_udim_segment_mapping_offset(segment):
         offset_y += tiles_height + 1
 
 def is_mapping_possible(entity_type):
-    return entity_type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'PREV_LAYERS'} 
+    return entity_type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}
 
 def is_udim_supported():
     return is_bl_newer_than(3, 3)
@@ -5633,7 +5636,7 @@ def is_uv_input_needed(layer, uv_name):
             return True
 
         if layer.texcoord_type == 'UV' and layer.uv_name == uv_name:
-            if layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS'}:
+            if layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}:
                 return True
 
             for i, ch in enumerate(layer.channels):
@@ -5646,7 +5649,7 @@ def is_uv_input_needed(layer, uv_name):
             if not get_mask_enabled(mask): continue
             if mask.use_baked and mask.baked_source != '' and mask.baked_uv_name == uv_name:
                 return True
-            if mask.type in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO'}: continue
+            if mask.type in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'INPUT_SOCKET'}: continue
             if (not mask.use_baked or mask.baked_source == '') and mask.texcoord_type == 'UV' and mask.uv_name == uv_name:
                 return True
 
@@ -5659,7 +5662,7 @@ def is_tangent_input_needed(layer, uv_name):
     if not normal_root_ch: return False
     height_root_ch = get_root_height_channel(yp)
 
-    if get_layer_enabled(layer) and (layer.use_baked or layer.type not in {'BACKGROUND', 'COLOR', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE'}):
+    if get_layer_enabled(layer) and (layer.use_baked or layer.type not in {'BACKGROUND', 'COLOR', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'INPUT_SOCKET'}):
 
         height_ch = get_height_channel(layer)
         normal_ch = get_normal_channel(layer)
@@ -6398,7 +6401,7 @@ def is_layer_using_vector(layer, exclude_baked=False):
     return False
 
 def is_mask_using_vector(mask):
-    if mask.use_baked or mask.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'COLOR_ID', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO'}:
+    if mask.use_baked or mask.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'COLOR_ID', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'}:
         return True
 
     return False

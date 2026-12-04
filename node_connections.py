@@ -746,11 +746,17 @@ def reconnect_yp_nodes(tree, merged_layer_ids = []):
 
     # Input layers
     for layer in yp.layers:
-        if layer.type.startswith('INPUT_'):
+        node = nodes.get(layer.group_node)
+        if not node: continue
+        if layer.type == 'INPUT_SOCKET':
             soc = get_essential_node(tree, TREE_START).get(layer.name)
-            node = nodes.get(layer.group_node)
             if soc and layer.name in node.inputs:
                 create_link(tree, soc, node.inputs.get(layer.name))
+        for mask in layer.masks:
+            if mask.type == 'INPUT_SOCKET':
+                soc = get_essential_node(tree, TREE_START).get(mask.name)
+                if soc and mask.name in node.inputs:
+                    create_link(tree, soc, node.inputs.get(mask.name))
 
     # Bake target image nodes
     for bt in yp.bake_targets:
@@ -839,10 +845,13 @@ def reconnect_mask_source_nodes(mask, layer_tree):
         source = tree.nodes.get(mask.source)
 
         # Get mask input socket
-        soc = get_mask_input_socket(mask, source)
+        if mask.type == 'INPUT_SOCKET':
+            soc = source.outputs.get(mask.name)
+        else: soc = get_mask_input_socket(mask, source)
+
         val = soc if soc else get_essential_node(tree, ZERO_VALUE)[0]
 
-        if val.type in {'RGBA', 'RGB', 'VECTOR'}:
+        if mask.type != 'INPUT_SOCKET' and val.type in {'RGBA', 'RGB', 'VECTOR'}:
             swizzle_enabled = True
 
     # Swizzle
@@ -1223,7 +1232,7 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
         # Mask start
         mask_vector = None
         mask_uv_name = mask.uv_name if not mask.use_baked or mask.baked_uv_name == '' else mask.baked_uv_name
-        if mask.use_baked or mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'MODIFIER'}:
+        if mask.use_baked or mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'MODIFIER', 'INPUT_SOCKET'}:
             if mask.use_baked or mask.texcoord_type == 'UV':
                 mask_vector = get_essential_node(tree, TREE_START).get(mask_uv_name + io_suffix['UV'])
             elif mask.texcoord_type == 'Decal':

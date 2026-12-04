@@ -49,6 +49,9 @@ def remove_mask(layer, mask, obj, refresh_list=True):
     # Get mask index
     mask_index = [i for i, m in enumerate(layer.masks) if m == mask][0]
 
+    # Check if layer has input socket
+    is_input_mask = mask.type == 'INPUT_SOCKET'
+
     # Dealing with decal object
     Decal.remove_decal_object(tree, mask)
 
@@ -98,6 +101,10 @@ def remove_mask(layer, mask, obj, refresh_list=True):
     # Remove mask
     layer.masks.remove(mask_index)
 
+    # Remove input
+    if is_input_mask:
+        check_all_channel_ios(yp, reconnect=False, do_process_layers=False)
+
     # Update list items
     if refresh_list:
         ListItem.refresh_list_items(yp)
@@ -114,7 +121,7 @@ def is_mask_type_cacheable(mask_type, modifier_type=''):
     if mask_type == 'MODIFIER':
         return modifier_type in {'RAMP', 'CURVE'}
 
-    return mask_type not in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'EDGE_DETECT', 'BACKFACE', 'AO'}
+    return mask_type not in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'EDGE_DETECT', 'BACKFACE', 'AO', 'INPUT_SOCKET'}
 
 def replace_mask_type(mask, new_type, item_name='', remove_data=False, modifier_type='INVERT'):
 
@@ -683,7 +690,7 @@ class YNewLayerMask(bpy.types.Operator):
             row.label(text='')
             row.prop(self, 'hemi_use_prev_normal')
 
-        if self.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO'}:
+        if self.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'}:
 
             row = split_layout(layout, split_val)
             right_aligned_label(row, 'Mapping:')
@@ -1911,7 +1918,7 @@ def update_mask_uv_name(self, context):
     tree = get_tree(layer)
     mask = self
 
-    if mask.type in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO'} or mask.texcoord_type != 'UV':
+    if mask.type in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'INPUT_SOCKET'} or mask.texcoord_type != 'UV':
         return
 
     # Cannot use temp uv as standard uv
@@ -2180,6 +2187,12 @@ class YLayerMask(bpy.types.PropertyGroup, Decal.BaseDecal):
         description = 'Layer mask name',
         default = '',
         update = update_mask_name
+    )
+
+    original_name : StringProperty(
+        name = 'Original Mask Name',
+        description = 'Original Mask name',
+        default = '',
     )
 
     halt_update : BoolProperty(default=False)

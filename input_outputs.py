@@ -252,6 +252,11 @@ def check_all_channel_ios(yp, reconnect=True, specific_layer=None, remove_props=
 
             input_index += 1
 
+        for mask in layer.masks:
+            if mask.type == 'INPUT_SOCKET':
+                create_input(group_tree, mask.name, 'NodeSocketFloat', valid_inputs, input_index, min_value=0.0, max_value=1.0)
+                input_index += 1
+
     # Get channel pairs
     color_ch, alpha_ch = get_color_alpha_ch_pairs(yp)
     normal_ch, height_ch = get_normal_height_ch_pairs(yp)
@@ -886,16 +891,21 @@ def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False)
 
     if layer.type == 'INPUT_SOCKET':
         if layer.input_type == 'VALUE':
-            dirty = create_input( tree, layer.name, 'NodeSocketFloat', valid_inputs, input_index, dirty)
+            dirty = create_input(tree, layer.name, 'NodeSocketFloat', valid_inputs, input_index, dirty)
         elif layer.input_type == 'VECTOR':
-            dirty = create_input( tree, layer.name, 'NodeSocketVector', valid_inputs, input_index, dirty)
+            dirty = create_input(tree, layer.name, 'NodeSocketVector', valid_inputs, input_index, dirty)
         elif layer.input_type == 'BOOLEAN':
-            dirty = create_input( tree, layer.name, 'NodeSocketBool', valid_inputs, input_index, dirty)
+            dirty = create_input(tree, layer.name, 'NodeSocketBool', valid_inputs, input_index, dirty)
         elif layer.input_type == 'BUNDLE':
-            dirty = create_input( tree, layer.name, 'NodeSocketBundle', valid_inputs, input_index, dirty)
+            dirty = create_input(tree, layer.name, 'NodeSocketBundle', valid_inputs, input_index, dirty)
         else:
-            dirty = create_input( tree, layer.name, 'NodeSocketColor', valid_inputs, input_index, dirty)
+            dirty = create_input(tree, layer.name, 'NodeSocketColor', valid_inputs, input_index, dirty)
         input_index += 1
+
+    for mask in layer.masks:
+        if mask.type == 'INPUT_SOCKET':
+            dirty = create_input(tree, mask.name, 'NodeSocketFloat', valid_inputs, input_index, dirty, min_value=0.0, max_value=1.0)
+            input_index += 1
 
     # Create UV inputs
     for uv in yp.uvs:

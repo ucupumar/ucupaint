@@ -3812,6 +3812,8 @@ def draw_layer_masks(context, layout, layer, specific_mask=None):
                 mask_icon = 'backface'
             elif mask.type == 'MODIFIER':
                 mask_icon = 'modifier'
+            elif mask.type == 'INPUT_SOCKET':
+                mask_icon = 'RADIOBUT_ON'
             else:
                 mask_icon = 'texture'
 
@@ -3944,6 +3946,8 @@ def draw_layer_masks(context, layout, layer, specific_mask=None):
                 draw_inbetween_modifier_mask_props(mask, mask_source, rbcol)
             elif mask.type == 'VCOL':
                 draw_vcol_props(rbcol, entity=mask, show_divide_rgb_alpha=False, show_source_input=True)
+            elif mask.type == 'INPUT_SOCKET':
+                draw_input_socket_props(mask, mask_source, rbcol)
             else: draw_tex_props(mask_source, rbcol, entity=mask, show_source_input=True)
 
             rrcol.context_pointer_set('entity', mask)
@@ -3974,11 +3978,11 @@ def draw_layer_masks(context, layout, layer, specific_mask=None):
                 icon = 'TRASH' if is_bl_newer_than(2, 80) else 'X'
                 brow.operator("wm.y_remove_baked_entity", text='', icon=icon)
 
-            if mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO'}:
+            if mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'}:
                 rrcol.separator()
 
         # Vector row
-        if mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO'}:
+        if mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'}:
 
             srow = split_layout(rrcol, 0.35, align=False)
             srow.active = not mask.use_baked
@@ -4528,14 +4532,14 @@ def draw_layers_ui(context, layout, node):
 
         # Check layer and mask uv
         for layer in yp.layers:
-            if layer.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'COLOR', 'BACKGROUND', 'EDGE_DETECT', 'MODIFIER', 'AO', 'PREV_LAYERS'} and layer.uv_name != '':
+            if layer.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'COLOR', 'BACKGROUND', 'EDGE_DETECT', 'MODIFIER', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'} and layer.uv_name != '':
                 uv_layer = uv_layers.get(layer.uv_name)
                 if not uv_layer and layer.uv_name not in uv_missings:
                     uv_missings.append(layer.uv_name)
                     #entities.append(layer.name)
 
             for mask in layer.masks:
-                if mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO'} and mask.uv_name != '':
+                if mask.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'} and mask.uv_name != '':
                     uv_layer = uv_layers.get(mask.uv_name)
                     if not uv_layer and mask.uv_name not in uv_missings:
                         uv_missings.append(mask.uv_name)
@@ -6065,6 +6069,8 @@ def layer_listing(layout, layer, show_expand=False):
                 row.label(text='', icon_value=lib.get_icon('backface'))
             elif m.type == 'MODIFIER':
                 row.label(text='', icon_value=lib.get_icon('modifier'))
+            elif m.type == 'INPUT_SOCKET':
+                row.label(text='', icon_value=lib.get_icon('RADIOBUT_ON'))
             else:
                 row.label(text='', icon_value=lib.get_icon('texture'))
         else:
@@ -6100,6 +6106,8 @@ def layer_listing(layout, layer, show_expand=False):
                 row.prop(m, 'active_edit', text='', emboss=False, icon_value=lib.get_icon('backface'))
             elif m.type == 'MODIFIER':
                 row.prop(m, 'active_edit', text='', emboss=False, icon_value=lib.get_icon('modifier'))
+            elif m.type == 'INPUT_SOCKET':
+                row.prop(m, 'active_edit', text='', emboss=False, icon_value=lib.get_icon('RADIOBUT_ON'))
             else:
                 row.prop(m, 'active_edit', text='', emboss=False, icon_value=lib.get_icon('texture'))
 
@@ -6127,12 +6135,17 @@ def layer_listing(layout, layer, show_expand=False):
         elif active_vcol_mask:
             row.prop(active_vcol_mask, 'name', text='', emboss=False)
         elif active_mask:
-            row.prop(active_mask, 'name', text='', emboss=False)
+            if active_mask.type == 'INPUT_SOCKET':
+                owner, prop = get_input_socket_layer_owner_prop(active_mask)
+                row.prop(owner, prop, text='', emboss=False)
+            else: row.prop(active_mask, 'name', text='', emboss=False)
         else: 
             if image and not image.yia.is_image_atlas and not image.yua.is_udim_atlas: 
                 row.prop(image, 'name', text='', emboss=False)
             elif layer.type == 'INPUT_SOCKET':
-                owner, prop = get_input_bundle_layer_owner_prop(layer)
+                if layer.input_type == 'BUNDLE':
+                    owner, prop = get_input_bundle_layer_owner_prop(layer)
+                else: owner, prop = get_input_socket_layer_owner_prop(layer)
                 row.prop(owner, prop, text='', emboss=False)
             else: row.prop(layer, 'name', text='', emboss=False)
 
@@ -6412,6 +6425,9 @@ class NODE_UL_YPaint_list_items(bpy.types.UIList):
                     row.prop(mask, 'name', text='', emboss=False, icon_value=lib.get_icon('backface'))
                 elif mask.type == 'MODIFIER':
                     row.prop(mask, 'name', text='', emboss=False, icon_value=lib.get_icon('modifier'))
+                elif mask.type == 'INPUT_SOCKET':
+                    owner, prop = get_input_socket_layer_owner_prop(mask)
+                    row.prop(owner, prop, text='', emboss=False, icon_value=lib.get_icon('RADIOBUT_ON'))
                 else:
                     row.prop(mask, 'name', text='', emboss=False, icon_value=lib.get_icon('texture'))
 
@@ -7015,6 +7031,11 @@ def draw_new_texture_layer_menu(layout):
     layout.operator("wm.y_new_layer", text='Wave').type = 'WAVE'
 
 def draw_new_input_layer_menu(layout):
+    if is_bl_newer_than(5):
+        c = layout.operator("wm.y_new_layer", text='Bundle Input', icon='NODE_SOCKET_BUNDLE')
+        c.type = 'INPUT_SOCKET'
+        c.input_type = 'BUNDLE'
+
     c = layout.operator("wm.y_new_layer", text='Color Input', icon='NODE_SOCKET_RGBA')
     c.type = 'INPUT_SOCKET'
     c.input_type = 'COLOR'
@@ -7030,11 +7051,6 @@ def draw_new_input_layer_menu(layout):
     c = layout.operator("wm.y_new_layer", text='Boolean Input', icon='NODE_SOCKET_BOOLEAN')
     c.type = 'INPUT_SOCKET'
     c.input_type = 'BOOLEAN'
-
-    if is_bl_newer_than(5):
-        c = layout.operator("wm.y_new_layer", text='Bundle Input', icon='NODE_SOCKET_BUNDLE')
-        c.type = 'INPUT_SOCKET'
-        c.input_type = 'BUNDLE'
 
 def draw_new_generated_layer_menu(layout):
     if is_bl_newer_than(2, 93):
@@ -7307,7 +7323,6 @@ class YNewLayerMenu(bpy.types.Menu):
             col.menu("NODE_MT_y_new_adjustment_layer_menu", text='Adjustment', icon_value=lib.get_icon('modifier'))
             col.separator()
             col.menu("NODE_MT_y_new_input_layer_menu", text='Node Input', icon_value=lib.get_icon('RADIOBUT_ON'))
-            col.separator()
             col.operator("wm.y_new_layer", icon_value=lib.get_icon('group'), text='Layer Group').type = 'GROUP'
         else:
             row = self.layout.row()
@@ -8060,6 +8075,8 @@ class YAddLayerMaskMenu(bpy.types.Menu):
             col.menu("NODE_MT_y_add_generated_layer_mask_menu", text='Geometry', icon_value=lib.get_icon('edge_detect'))
             col.menu("NODE_MT_y_add_bake_as_layer_mask_menu", text='Bake as Mask', icon_value=lib.get_icon('bake'))
             col.menu("NODE_MT_y_add_adjustment_layer_mask_menu", text='Adjustment', icon_value=lib.get_icon('modifier'))
+            col.separator()
+            new_mask_button(col, 'wm.y_new_layer_mask', 'Input Socket', otype='INPUT_SOCKET', lib_icon='RADIOBUT_ON')
         else:
             col.label(text='Image Mask:')
             draw_new_image_layer_mask_menu(col)
@@ -8617,6 +8634,9 @@ class YMaskTypeMenu(bpy.types.Menu):
 
         icon = 'RADIOBUT_ON' if mask.type == 'EDGE_DETECT' else 'RADIOBUT_OFF'
         col.operator("wm.y_replace_mask_type", icon=icon, text='Edge Detect').type = 'EDGE_DETECT'
+
+        icon = 'RADIOBUT_ON' if mask.type == 'INPUT_SOCKET' else 'RADIOBUT_OFF'
+        col.operator("wm.y_replace_mask_type", icon=icon, text='Input Socket').type = 'INPUT_SOCKET'
 
         col.separator()
 
