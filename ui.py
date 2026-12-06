@@ -702,6 +702,25 @@ def draw_tex_props(source, layout, entity=None, show_source_input=False):
             if is_input_skipped(inp): continue
             col.prop(inp, 'default_value', text='')
 
+def draw_toogle_shader_editor_button(layout):
+    screen = bpy.context.screen
+    spawned_area = get_spawned_editor_area(screen)
+
+    draw_button = True
+
+    # Check for existing node editor area
+    for a in screen.areas:
+        if a.type == 'NODE_EDITOR' and a.ui_type == 'ShaderNodeTree' and a != spawned_area:
+            draw_button = False
+            break
+
+    if draw_button:
+        split = split_layout(layout, 0.6667, align=True)
+        split.operator('wm.y_toggle_shader_editor', icon='MATERIAL_DATA')
+        row = split.row(align=True)
+        row.active = spawned_area == None
+        row.prop(screen.ypui, 'editor_split_direction', text='')
+
 def draw_input_socket_props(entity, source, layout):
     node = get_active_ypaint_node()
     if not node: return
@@ -742,6 +761,8 @@ def draw_input_socket_props(entity, source, layout):
         row.prop(inp, 'default_value', text='')
         row = col.row()
         row.label(text='Node input isn\'t connected!', icon='ERROR')
+
+    draw_toogle_shader_editor_button(layout)
 
 def draw_input_bundle_props(entity, source, layout):
     ypup = get_user_preferences()
@@ -786,6 +807,8 @@ def draw_input_bundle_props(entity, source, layout):
             col = layout.column(align=True)
             row = col.row()
             row.label(text='Bundle input node isn\'t connected!', icon='ERROR')
+
+    draw_toogle_shader_editor_button(layout)
 
 def draw_colorid_props(entity, source, layout, layer=None):
     col = layout.column()
@@ -9146,6 +9169,19 @@ class YMaterialUI(bpy.types.PropertyGroup):
 
     expand_content : BoolProperty(default=False)
 
+class YPScreenUI(bpy.types.PropertyGroup):
+    spawned_editor_idx : IntProperty(default=-1)
+
+    editor_split_direction : EnumProperty(
+        name = 'Editor Split Direction',
+        description = 'Editor Split direction',
+        items = (
+            ('VERTICAL', 'Vertical', 'Vertical split'),
+            ('HORIZONTAL', 'Horizontal', 'Horizontal split'),
+        ),
+        default = 'VERTICAL'
+    )
+
 class YPaintUI(bpy.types.PropertyGroup):
 
     show_object : BoolProperty(
@@ -9472,6 +9508,53 @@ class YDisableDeveloperMode(bpy.types.Operator):
 
         return {'FINISHED'}
 
+def get_spawned_editor_area(screen):
+    # Check for area spawned by yp
+    spawned_area = None
+    idx = screen.ypui.spawned_editor_idx
+    if idx != -1 and idx < len(screen.areas) and screen.areas[idx].type == 'NODE_EDITOR' and screen.areas[idx].ui_type == 'ShaderNodeTree':
+        return screen.areas[idx]
+
+    return None
+
+class YToggleShaderEditor(bpy.types.Operator):
+    bl_idname = "wm.y_toggle_shader_editor"
+    bl_label = "Toggle Shader Editor"
+    bl_description = "Toggle shader editor"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    def execute(self, context):
+        screen = bpy.context.screen
+
+        spawned_area = get_spawned_editor_area(screen)
+
+        if spawned_area == None:
+            area = bpy.context.area
+            existing_areas = set(screen.areas)
+
+            # Split area
+            with bpy.context.temp_override(area=area):
+                bpy.ops.screen.area_split(direction=screen.ypui.editor_split_direction, factor=0.5)
+            
+            # Set new area to node editor
+            new_areas = set(bpy.context.screen.areas) - existing_areas
+            if new_areas:
+                new_area = new_areas.pop()
+                new_area.ui_type = 'ShaderNodeTree'
+
+                # Set index
+                for i, a in enumerate(screen.areas):
+                    if a == new_area:
+                        screen.ypui.spawned_editor_idx = i
+        else:
+            with bpy.context.temp_override(window=bpy.context.window, area=spawned_area):
+                bpy.ops.screen.area_close()
+
+            # Reset index
+            screen.ypui.spawned_editor_idx = -1
+
+        return {'FINISHED'}
+
 classes = []
 if not is_bl_newer_than(2, 80):
     classes.extend([
@@ -9550,6 +9633,8 @@ classes.extend([
     NODE_MT_copy_image_path_menu,
     YPendingUpdate,
     YDisableDeveloperMode,
+    YToggleShaderEditor,
+    YPScreenUI,
     YPaintUI,
 ])
 
@@ -9633,6 +9718,7 @@ def register():
 
     bpy.types.Scene.ypui = PointerProperty(type=YPaintUI)
     bpy.types.WindowManager.ypui = PointerProperty(type=YPaintUI)
+    bpy.types.Screen.ypui = PointerProperty(type=YPScreenUI)
 
     # Add yPaint node ui
     bpy.types.NODE_MT_add.append(add_new_ypaint_node_menu)
