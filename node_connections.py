@@ -1707,7 +1707,10 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
                     ch_bump_distance = source.outputs.get(root_ch.name + io_suffix['SCALE'] + io_suffix['GROUP'])
 
                 # Use default value if some sockets are not found
-                if not ch_bump_distance: ch_bump_distance = get_essential_node(tree, ZERO_VALUE)[0]
+                if not ch_bump_distance: 
+                    if layer.type == 'NODE_INPUT':
+                        ch_bump_distance = get_essential_node(tree, ONE_VALUE)[0]
+                    else: ch_bump_distance = get_essential_node(tree, ZERO_VALUE)[0]
                 if not ch_bump_midlevel: ch_bump_midlevel = get_essential_node(tree, HALF_VALUE)[0]
                 
             # Connect height process

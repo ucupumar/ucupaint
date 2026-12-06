@@ -113,6 +113,8 @@ HEIGHT_PROCESS_SMOOTH = '~yPL Height Process Smooth'
 HEIGHT_PROCESS_TRANSITION_SMOOTH = '~yPL Height Process Transition Smooth'
 HEIGHT_PROCESS_TRANSITION_SMOOTH_ZERO_CHAIN = '~yPL Height Process Transition Smooth Zero Chain'
 HEIGHT_PROCESS_TRANSITION_SMOOTH_CREASE = '~yPL Height Process Transition Smooth Crease'
+HEIGHT_PROCESS_TRANSITION_NO_MIDLEVEL = '~yPL Height Process Transition No Midlevel'
+HEIGHT_PROCESS_TRANSITION_CREASE_NO_MIDLEVEL = '~yPL Height Process Transition Crease No Midlevel'
 
 HEIGHT_PROCESS_NORMAL_MAP = '~yPL Height Process Normal Map'
 HEIGHT_PROCESS_TRANSITION_NORMAL_MAP = '~yPL Height Process Transition Normal Map'

@@ -5711,7 +5711,22 @@ def is_height_process_needed(layer):
     height_ch = get_height_channel(layer)
     if not height_ch or not height_ch.enable: return False
 
-    if layer.type in {'NODE_INPUT'}: return False
+    if layer.type in {'NODE_INPUT'} and not height_ch.enable_transition_bump: return False
+
+    if is_layer_preview_mode_enabled(yp): return True
+
+    if layer.type in {'GROUP', 'PREV_LAYERS'}: 
+        return is_layer_using_bump_map(layer, height_root_ch)
+
+    return True
+
+def is_max_height_calc_needed(layer):
+    yp = layer.id_data.yp
+    height_root_ch = get_root_height_channel(yp)
+    if not height_root_ch: return False
+
+    height_ch = get_height_channel(layer)
+    if not height_ch or not height_ch.enable: return False
 
     if is_layer_preview_mode_enabled(yp): return True
 

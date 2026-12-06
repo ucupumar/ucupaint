@@ -1881,7 +1881,7 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
             if remove_node(tree, ch, 'tb_distance_flipper'): need_reconnect = True
 
         # Delta calculation node
-        if ch.enable_transition_bump:
+        if ch.enable_transition_bump and layer.type != 'NODE_INPUT':
             tb_delta_calc, dirty = check_new_node(
                 tree, ch, 'tb_delta_calc', 'ShaderNodeGroup',
                 'Transition Bump Delta Calculation', True
@@ -1890,33 +1890,6 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
             tb_delta_calc.node_tree = get_node_tree_lib(lib.TB_DELTA_CALC)
         else:
             if remove_node(tree, ch, 'tb_delta_calc'): need_reconnect = True
-
-        # Max Height calculation node
-        if root_ch.use_height_normalize or is_parent_using_transition_bump(layer): #or root_ch.use_height_as_bump:
-
-            if ch.enable_transition_bump:
-                if ch.transition_bump_crease and not ch.transition_bump_flip:
-                    if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
-                        lib_name = lib.CH_MAX_HEIGHT_TBC_ADD_CALC
-                    else: lib_name = lib.CH_MAX_HEIGHT_TBC_CALC
-                else:
-                    if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
-                        lib_name = lib.CH_MAX_HEIGHT_TB_ADD_CALC
-                    else: lib_name = lib.CH_MAX_HEIGHT_TB_CALC
-            else:
-                if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
-                    lib_name = lib.CH_MAX_HEIGHT_ADD_CALC
-                else: lib_name = lib.CH_MAX_HEIGHT_CALC
-
-            max_height_calc, need_reconnect = replace_new_node(
-                tree, ch, 'max_height_calc', 'ShaderNodeGroup', 'Max Height Calculation', 
-                lib_name, return_status=True, hard_replace=True, dirty=need_reconnect
-            )
-
-            inp = max_height_calc.inputs.get('Is Flipped')
-            if inp: inp.default_value = 1.0 if ch.enable_transition_bump and ch.transition_bump_flip else 0.0
-        else:
-            if remove_node(tree, ch, 'max_height_calc'): need_reconnect = True
 
         # Height Process
         if root_ch.enable_smooth_bump:
@@ -1931,7 +1904,11 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
                 lib_name = lib.HEIGHT_PROCESS_SMOOTH
         else: 
             if ch.enable_transition_bump:
-                if ch.transition_bump_crease and not ch.transition_bump_flip:
+                if layer.type == 'NODE_INPUT':
+                    if ch.transition_bump_crease and not ch.transition_bump_flip:
+                        lib_name = lib.HEIGHT_PROCESS_TRANSITION_CREASE_NO_MIDLEVEL
+                    else: lib_name = lib.HEIGHT_PROCESS_TRANSITION_NO_MIDLEVEL
+                elif ch.transition_bump_crease and not ch.transition_bump_flip:
                     lib_name = lib.HEIGHT_PROCESS_TRANSITION_CREASE
                 else:
                     lib_name = lib.HEIGHT_PROCESS_TRANSITION
@@ -1975,6 +1952,32 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
         if remove_node(tree, ch, 'bump_distance_ignorer'): need_reconnect = True
         if remove_node(tree, ch, 'tb_distance_flipper'): need_reconnect = True
         if remove_node(tree, ch, 'tb_delta_calc'): need_reconnect = True
+
+    # Max Height calculation node
+    if channel_enabled and is_max_height_calc_needed(layer) and (root_ch.use_height_normalize or is_parent_using_transition_bump(layer)): #or root_ch.use_height_as_bump:
+
+        if ch.enable_transition_bump:
+            if ch.transition_bump_crease and not ch.transition_bump_flip:
+                if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
+                    lib_name = lib.CH_MAX_HEIGHT_TBC_ADD_CALC
+                else: lib_name = lib.CH_MAX_HEIGHT_TBC_CALC
+            else:
+                if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
+                    lib_name = lib.CH_MAX_HEIGHT_TB_ADD_CALC
+                else: lib_name = lib.CH_MAX_HEIGHT_TB_CALC
+        else:
+            if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
+                lib_name = lib.CH_MAX_HEIGHT_ADD_CALC
+            else: lib_name = lib.CH_MAX_HEIGHT_CALC
+
+        max_height_calc, need_reconnect = replace_new_node(
+            tree, ch, 'max_height_calc', 'ShaderNodeGroup', 'Max Height Calculation', 
+            lib_name, return_status=True, hard_replace=True, dirty=need_reconnect
+        )
+
+        inp = max_height_calc.inputs.get('Is Flipped')
+        if inp: inp.default_value = 1.0 if ch.enable_transition_bump and ch.transition_bump_flip else 0.0
+    else:
         if remove_node(tree, ch, 'max_height_calc'): need_reconnect = True
 
 def check_channel_vdisp_nodes(tree, layer, root_ch, ch, need_reconnect=False):
