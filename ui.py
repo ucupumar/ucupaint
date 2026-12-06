@@ -704,6 +704,8 @@ def draw_tex_props(source, layout, entity=None, show_source_input=False):
 
 def draw_toogle_shader_editor_button(layout):
     screen = bpy.context.screen
+    area = bpy.context.area
+    if area.type == 'NODE_EDITOR': return
     spawned_area = get_spawned_editor_area(screen)
 
     draw_button = True
@@ -2478,7 +2480,7 @@ def draw_layer_source(context, layout, layer, layer_tree, source, image, vcol, i
     row.context_pointer_set('layer', layer)
     row.context_pointer_set('layer_ui', lui)
 
-    if layer.type not in {'GROUP', 'PREFERENCES'}:
+    if layer.type not in {'GROUP', 'PREFERENCES', 'NODE_INPUT'}:
         #icon = 'PREFERENCES' if is_bl_newer_than(2, 80) else 'SCRIPTWIN'
         icon = 'MODIFIER_ON' if is_bl_newer_than(2, 80) else 'MODIFIER'
         rrow = row.row()
@@ -9176,10 +9178,10 @@ class YPScreenUI(bpy.types.PropertyGroup):
         name = 'Editor Split Direction',
         description = 'Editor Split direction',
         items = (
-            ('VERTICAL', 'Vertical', 'Vertical split'),
             ('HORIZONTAL', 'Horizontal', 'Horizontal split'),
+            ('VERTICAL', 'Vertical', 'Vertical split'),
         ),
-        default = 'VERTICAL'
+        default = 'HORIZONTAL'
     )
 
 class YPaintUI(bpy.types.PropertyGroup):
