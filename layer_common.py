@@ -273,7 +273,7 @@ def add_new_layer(
     layer.enable = enable
 
     # Set layer name
-    if layer_type == 'INPUT_SOCKET':
+    if layer_type == 'NODE_INPUT':
         layer_name = get_unique_name(layer_name, get_tree_inputs(yp.id_data))
     layer.name = get_unique_name(layer_name, yp.layers)
     layer.original_name = layer.name
@@ -543,7 +543,7 @@ def add_new_layer(
     yp.halt_reconnect = False
     #yp.halt_update = False
 
-    if layer.type == 'INPUT_SOCKET':
+    if layer.type == 'NODE_INPUT':
         # Create node input
         input_outputs.check_all_channel_ios(yp, reconnect=False, specific_layer=layer)
 
@@ -853,7 +853,7 @@ def remove_layer(yp, index, remove_on_disk=False):
                     simple_remove_node(mat.node_tree, n)
 
     # Check if layer has input socket
-    is_input_layer = layer.type.startswith('INPUT_SOCKET')
+    is_input_layer = layer.type.startswith('NODE_INPUT')
 
     # Remove baked source
     baked_source = get_layer_source(layer, get_baked=True)
@@ -1326,7 +1326,7 @@ def duplicate_layer_nodes_and_images(tree, specific_layers=[], packed_duplicate=
 def any_height_input_layer(yp):
 
     for layer in yp.layers:
-        if layer.type not in {'INPUT_SOCKET'}: continue
+        if layer.type not in {'NODE_INPUT'}: continue
         height_ch = get_height_channel(layer)
         if not height_ch or height_ch.override: return False
 

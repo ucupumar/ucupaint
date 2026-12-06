@@ -833,8 +833,8 @@ class YNewLayer(bpy.types.Operator):
             elif self.modifier_type == 'INVERT':
                 name = 'Invert'
             items = yp.layers
-        elif self.type.startswith('INPUT_'):
-            name = 'Input Layer'
+        elif self.type == 'NODE_INPUT':
+            name = 'Node Input' #' Layer'
             items = yp.layers
         else:
             name = layer_type_labels[self.type]
@@ -1004,7 +1004,7 @@ class YNewLayer(bpy.types.Operator):
         right_aligned_label(row, 'Name:')
         row.prop(self, 'name', text='')
 
-        if self.type not in {'GROUP', 'BACKGROUND'} and not (self.type == 'INPUT_SOCKET' and self.input_type == 'BUNDLE'):
+        if self.type not in {'GROUP', 'BACKGROUND'} and not (self.type == 'NODE_INPUT' and self.input_type == 'BUNDLE'):
             row = split_layout(layout, split_val)
             right_aligned_label(row, 'Channel:')
 
@@ -1067,7 +1067,7 @@ class YNewLayer(bpy.types.Operator):
         if self.type == 'IMAGE':
             BaseOperator.draw_base_image_settings(self, layout, split_val)
 
-        if self.type not in {'VCOL', 'GROUP', 'COLOR', 'BACKGROUND', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}:
+        if self.type not in {'VCOL', 'GROUP', 'COLOR', 'BACKGROUND', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'NODE_INPUT'}:
             row = split_layout(layout, split_val)
             right_aligned_label(row, text='Mapping:')
 
@@ -2546,7 +2546,7 @@ class YOpenAssetAsLayer(bpy.types.Operator, ImportHelper, BaseAddMaskProps):
         yp.halt_update = True
         layer = layer_common.add_new_layer(
             group_tree=yp_node.node_tree, layer_name='Input Layer', #tree.name,
-            layer_type='INPUT_SOCKET', channel_idx=-1,
+            layer_type='NODE_INPUT', channel_idx=-1,
             blend_type='MIX', normal_blend_type='MIX',
             normal_map_type='BUMP_MAP', texcoord_type='UV',
             add_mask=self.add_mask, mask_type=self.mask_type, mask_color=self.mask_color, mask_use_hdr=self.mask_use_hdr, 
@@ -4029,10 +4029,10 @@ class YMoveLayer(bpy.types.Operator):
         if not neighbor_layer:
             return {'CANCELLED'}
 
-        # Check if both of the layer are input bundle layers
-        bundle_swap = False
-        if is_layer_a_bundle_input(layer) and is_layer_a_bundle_input(neighbor_layer):
-            bundle_swap = True
+        # Check if both of the layer are node input layers
+        input_swap = False
+        if is_layer_having_node_input(layer) and is_layer_having_node_input(neighbor_layer):
+            input_swap = True
 
         # Remember all parents and indices
         parent_dict = get_parent_dict(yp)
@@ -4130,7 +4130,7 @@ class YMoveLayer(bpy.types.Operator):
         recheck_background_layers_ios(yp, index_dict)
 
         # Refresh node inputs
-        if bundle_swap:
+        if input_swap:
             check_all_channel_ios(yp, reconnect=False, yp_node=node, do_process_layers=False)
 
         # Refresh layer channel blend nodes

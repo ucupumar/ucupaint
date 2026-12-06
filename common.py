@@ -318,7 +318,7 @@ layer_type_items = (
     ('EDGE_DETECT', 'Edge Detect', ''),
     ('AO', 'Ambient Occlusion', ''),
     ('PREV_LAYERS', 'Previous Layers', ''),
-    ('INPUT_SOCKET', 'Input Socket', ''),
+    ('NODE_INPUT', 'Node Input', ''),
 )
 
 mask_type_items = (
@@ -340,7 +340,7 @@ mask_type_items = (
     ('MODIFIER', 'Modifier', ''),
     ('GABOR', 'Gabor', ''),
     ('AO', 'Ambient Occlusion', ''),
-    ('INPUT_SOCKET', 'Input Socket', ''),
+    ('NODE_INPUT', 'Node Input', ''),
 )
 
 channel_override_type_items = (
@@ -389,7 +389,7 @@ layer_type_labels = {
     'EDGE_DETECT' : 'Edge Detect',
     'AO' : 'Ambient Occlusion',
     'PREV_LAYERS' : 'Previous Layers',
-    'INPUT_SOCKET' : 'Input Socket',
+    'NODE_INPUT' : 'Node Input',
 }
 
 mask_type_labels = {
@@ -411,7 +411,7 @@ mask_type_labels = {
     'MODIFIER' : 'Modifier',
     'GABOR' : 'Gabor',
     'AO' : 'Ambient Occlusion',
-    'INPUT_SOCKET' : 'Input Socket',
+    'NODE_INPUT' : 'Node Input',
 }
 
 bake_type_items = (
@@ -632,7 +632,7 @@ layer_node_bl_idnames = {
     'MODIFIER' : 'ShaderNodeGroup',
     'AO' : 'ShaderNodeAmbientOcclusion',
     'PREV_LAYERS' : 'NodeGroupInput',
-    'INPUT_SOCKET' : 'NodeGroupInput',
+    'NODE_INPUT' : 'NodeGroupInput',
 }
 
 io_suffix = {
@@ -2713,7 +2713,7 @@ def change_layer_name(yp, obj, src, layer, texes):
         layer.name = get_unique_name(layer.name, bpy.data.images) 
         src.image.name = layer.name
 
-    elif layer.type == 'INPUT_SOCKET':
+    elif layer.type == 'NODE_INPUT':
         name = layer.name
         layer.name = '___TEMP___'
         layer.name = get_unique_name(name, texes) 
@@ -3619,7 +3619,7 @@ def get_udim_segment_mapping_offset(segment):
         offset_y += tiles_height + 1
 
 def is_mapping_possible(entity_type):
-    return entity_type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}
+    return entity_type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'PREV_LAYERS', 'NODE_INPUT'}
 
 def is_udim_supported():
     return is_bl_newer_than(3, 3)
@@ -5636,7 +5636,7 @@ def is_uv_input_needed(layer, uv_name):
             return True
 
         if layer.texcoord_type == 'UV' and layer.uv_name == uv_name:
-            if layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}:
+            if layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'NODE_INPUT'}:
                 return True
 
             for i, ch in enumerate(layer.channels):
@@ -5649,7 +5649,7 @@ def is_uv_input_needed(layer, uv_name):
             if not get_mask_enabled(mask): continue
             if mask.use_baked and mask.baked_source != '' and mask.baked_uv_name == uv_name:
                 return True
-            if mask.type in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'INPUT_SOCKET'}: continue
+            if mask.type in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'NODE_INPUT'}: continue
             if (not mask.use_baked or mask.baked_source == '') and mask.texcoord_type == 'UV' and mask.uv_name == uv_name:
                 return True
 
@@ -5662,7 +5662,7 @@ def is_tangent_input_needed(layer, uv_name):
     if not normal_root_ch: return False
     height_root_ch = get_root_height_channel(yp)
 
-    if get_layer_enabled(layer) and (layer.use_baked or layer.type not in {'BACKGROUND', 'COLOR', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'INPUT_SOCKET'}):
+    if get_layer_enabled(layer) and (layer.use_baked or layer.type not in {'BACKGROUND', 'COLOR', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'NODE_INPUT'}):
 
         height_ch = get_height_channel(layer)
         normal_ch = get_normal_channel(layer)
@@ -5711,7 +5711,7 @@ def is_height_process_needed(layer):
     height_ch = get_height_channel(layer)
     if not height_ch or not height_ch.enable: return False
 
-    if layer.type in {'INPUT_SOCKET'}: return False
+    if layer.type in {'NODE_INPUT'}: return False
 
     if is_layer_preview_mode_enabled(yp): return True
 
@@ -6385,7 +6385,7 @@ def get_all_baked_channel_images(tree):
 def is_layer_using_vector(layer, exclude_baked=False):
     yp = layer.id_data.yp
 
-    if (not exclude_baked and layer.use_baked) or layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'INPUT_SOCKET'}:
+    if (not exclude_baked and layer.use_baked) or layer.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'GROUP', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'NODE_INPUT'}:
         return True
 
     for i, ch in enumerate(layer.channels):
@@ -6401,7 +6401,7 @@ def is_layer_using_vector(layer, exclude_baked=False):
     return False
 
 def is_mask_using_vector(mask):
-    if mask.use_baked or mask.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'COLOR_ID', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'}:
+    if mask.use_baked or mask.type not in {'VCOL', 'BACKGROUND', 'COLOR', 'COLOR_ID', 'HEMI', 'OBJECT_INDEX', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'NODE_INPUT'}:
         return True
 
     return False
@@ -8716,5 +8716,14 @@ def is_channel_preview_mode_enabled(yp):
     return yp.preview_mode and (yp.preview_mode_type == 'CHANNEL' or yp.use_baked)
 
 def is_layer_a_bundle_input(layer):
-    return layer.type == 'INPUT_SOCKET' and layer.input_type == 'BUNDLE'
+    return layer.type == 'NODE_INPUT' and layer.input_type == 'BUNDLE'
 
+def is_layer_having_node_input(layer):
+    if layer.type == 'NODE_INPUT':
+        return True
+
+    for mask in layer.masks:
+        if mask.type == 'NODE_INPUT':
+            return True
+
+    return False

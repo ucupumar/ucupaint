@@ -50,7 +50,7 @@ def remove_mask(layer, mask, obj, refresh_list=True):
     mask_index = [i for i, m in enumerate(layer.masks) if m == mask][0]
 
     # Check if layer has input socket
-    is_input_mask = mask.type == 'INPUT_SOCKET'
+    is_input_mask = mask.type == 'NODE_INPUT'
 
     # Dealing with decal object
     Decal.remove_decal_object(tree, mask)
@@ -121,7 +121,7 @@ def is_mask_type_cacheable(mask_type, modifier_type=''):
     if mask_type == 'MODIFIER':
         return modifier_type in {'RAMP', 'CURVE'}
 
-    return mask_type not in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'EDGE_DETECT', 'BACKFACE', 'AO', 'INPUT_SOCKET'}
+    return mask_type not in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'EDGE_DETECT', 'BACKFACE', 'AO', 'NODE_INPUT'}
 
 def replace_mask_type(mask, new_type, item_name='', remove_data=False, modifier_type='INVERT'):
 
@@ -690,7 +690,7 @@ class YNewLayerMask(bpy.types.Operator):
             row.label(text='')
             row.prop(self, 'hemi_use_prev_normal')
 
-        if self.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'INPUT_SOCKET'}:
+        if self.type not in {'VCOL', 'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'MODIFIER', 'AO', 'NODE_INPUT'}:
 
             row = split_layout(layout, split_val)
             right_aligned_label(row, 'Mapping:')
@@ -1429,6 +1429,7 @@ class YMoveLayerMask(bpy.types.Operator):
         ypui = context.window_manager.ypui
         mask = context.mask
         layer = context.layer
+        yp = layer.id_data.yp
 
         num_masks = len(layer.masks)
         if num_masks < 2: return {'CANCELLED'}
@@ -1443,6 +1444,11 @@ class YMoveLayerMask(bpy.types.Operator):
             new_index = index+1
         else:
             return {'CANCELLED'}
+
+        # Check if both of the mask are node input masks
+        input_swap = False
+        if mask.type == 'NODE_INPUT' and layer.masks[new_index].type == 'NODE_INPUT':
+            input_swap = True
 
         # Remove input props first
         check_layer_tree_ios(layer, remove_props=True)
@@ -1473,6 +1479,10 @@ class YMoveLayerMask(bpy.types.Operator):
             prop = getattr(ypui.layer_ui.masks[index], p)
             setattr(ypui.layer_ui.masks[new_index], p, prop)
             setattr(ypui.layer_ui.masks[index], p, neighbor_prop)
+
+        # Refresh node inputs
+        if input_swap:
+            check_all_channel_ios(yp, reconnect=False, do_process_layers=False)
 
         reconnect_layer_nodes(layer)
         rearrange_layer_nodes(layer)
@@ -1918,7 +1928,7 @@ def update_mask_uv_name(self, context):
     tree = get_tree(layer)
     mask = self
 
-    if mask.type in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'INPUT_SOCKET'} or mask.texcoord_type != 'UV':
+    if mask.type in {'HEMI', 'OBJECT_INDEX', 'COLOR_ID', 'BACKFACE', 'EDGE_DETECT', 'AO', 'NODE_INPUT'} or mask.texcoord_type != 'UV':
         return
 
     # Cannot use temp uv as standard uv

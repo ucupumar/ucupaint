@@ -115,7 +115,7 @@ def add_new_mask(
     mask = layer.masks.add()
 
     # Set mask name
-    if mask_type == 'INPUT_SOCKET':
+    if mask_type == 'NODE_INPUT':
         name = get_unique_name(name, get_tree_inputs(yp.id_data))
     mask.name = get_unique_name(name, layer.masks)
     mask.original_name = mask.name
@@ -209,7 +209,7 @@ def add_new_mask(
     update_mask_texcoord_type(mask, None, False, False)
 
     # Create node input
-    if mask.type == 'INPUT_SOCKET':
+    if mask.type == 'NODE_INPUT':
         input_outputs.check_all_channel_ios(yp, reconnect=False, specific_layer=layer)
 
     # Check layer io
