@@ -6270,17 +6270,17 @@ def get_yp_entities_images_and_segments(yp, specific_layers=[]):
 def check_need_prev_normal(layer):
 
     yp = layer.id_data.yp
-    height_root_ch = get_root_height_channel(yp)
+    normal_root_ch = get_root_normal_channel(yp)
 
     # Check if previous normal is needed
     need_prev_normal = False
-    if layer.type in {'HEMI', 'EDGE_DETECT', 'AO'} and layer.hemi_use_prev_normal and height_root_ch:
+    if layer.type in {'HEMI', 'EDGE_DETECT', 'AO'} and layer.hemi_use_prev_normal and normal_root_ch:
         need_prev_normal = True
 
     # Also check mask
     if not need_prev_normal:
         for mask in layer.masks:
-            if mask.type in {'HEMI', 'EDGE_DETECT', 'AO'} and mask.hemi_use_prev_normal and height_root_ch:
+            if mask.type in {'HEMI', 'EDGE_DETECT', 'AO'} and mask.hemi_use_prev_normal and normal_root_ch:
                 need_prev_normal = True
                 break
 

@@ -966,11 +966,13 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
         tangent = get_essential_node(tree, TREE_START).get(layer.uv_name + io_suffix['TANGENT'])
         bitangent = get_essential_node(tree, TREE_START).get(layer.uv_name + io_suffix['BITANGENT'])
 
+    # Previous normal
+    prev_normal = get_essential_node(tree, TREE_START).get(normal_root_ch.name) if normal_root_ch else None
+
     # Fake lighting stuff
     bump_process = nodes.get(layer.bump_process)
     if bump_process and height_root_ch:
 
-        prev_normal = get_essential_node(tree, TREE_START).get(normal_root_ch.name) if normal_root_ch else None
         prev_height = get_essential_node(tree, TREE_START).get(height_root_ch.name)
         prev_max_height = get_essential_node(tree, TREE_START).get(height_root_ch.name + io_suffix['SCALE'])
 
@@ -986,6 +988,8 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
             else:
                 create_link(tree, get_essential_node(tree, GEOMETRY)['Normal'], bump_process.inputs['Normal'])
 
+        prev_normal = bump_process.outputs['Normal']
+
     # Edge Detect related
     if layer.type == 'EDGE_DETECT':
         edge_detect_radius_val = get_essential_node(tree, TREE_START).get(get_entity_input_name(layer, 'edge_detect_radius'))
@@ -1000,8 +1004,8 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
 
     # Use previous normal
     if layer.type in {'HEMI', 'EDGE_DETECT', 'AO'}:
-        if layer.hemi_use_prev_normal and bump_process:
-            create_link(tree, bump_process.outputs['Normal'], source.inputs['Normal'])
+        if layer.hemi_use_prev_normal and prev_normal:
+            create_link(tree, prev_normal, source.inputs['Normal'])
         elif 'Normal' in source.inputs: create_link(tree, get_essential_node(tree, GEOMETRY)['Normal'], source.inputs['Normal'])
 
     # Baked source
@@ -1201,8 +1205,8 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
 
         # Hemi related
         if mask.type in {'HEMI', 'EDGE_DETECT', 'AO'} and not mask.use_baked: #and 'Normal' in mask_source.inputs:
-            if mask.hemi_use_prev_normal and bump_process:
-                create_link(tree, bump_process.outputs['Normal'], mask_source.inputs['Normal'])
+            if mask.hemi_use_prev_normal and prev_normal:
+                create_link(tree, prev_normal, mask_source.inputs['Normal'])
             elif 'Normal' in mask_source.inputs: create_link(tree, get_essential_node(tree, GEOMETRY)['Normal'], mask_source.inputs['Normal'])
 
         # Mask start
