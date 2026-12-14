@@ -616,7 +616,7 @@ def rearrange_layer_nodes(layer, tree=None):
     chain = -1
     bump_ch = get_transition_bump_channel(layer)
     if bump_ch:
-        flip_bump = bump_ch.transition_bump_flip #or layer.type == 'BACKGROUND'
+        flip_bump = is_using_transition_bump_flip(bump_ch, layer)
         #flip_bump = bump_ch.transition_bump_flip
         chain = min(len(layer.masks), bump_ch.transition_bump_chain)
 

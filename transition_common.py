@@ -42,7 +42,7 @@ def check_transition_bump_influences_to_other_channels(layer, tree=None, target_
         check_transition_ramp_nodes(tree, layer, c)
 
         if bump_ch and is_blend_node_needed(c):
-            if bump_ch.transition_bump_flip:
+            if is_using_transition_bump_flip(bump_ch, layer):
                 im = replace_new_node(
                     tree, c, 'intensity_multiplier', 'ShaderNodeGroup', 
                     'Intensity Multiplier', lib.INTENSITY_MULTIPLIER_SHARPEN_INVERT
@@ -89,7 +89,7 @@ def check_transition_ao_nodes(tree, layer, ch, bump_ch=None):
         root_ch = yp.channels[int(match.group(2))]
 
         #if layer.type == 'BACKGROUND' and ch.transition_ao_blend_type == 'MIX':
-        if layer.type == 'BACKGROUND' and bump_ch.transition_bump_flip and ch.transition_ao_blend_type == 'MIX':
+        if layer.type == 'BACKGROUND' and is_using_transition_bump_flip(bump_ch, layer) and ch.transition_ao_blend_type == 'MIX':
 
             tao, dirty = replace_new_node(
                 tree, ch, 'tao', 'ShaderNodeGroup', 'Transition AO',
@@ -97,8 +97,8 @@ def check_transition_ao_nodes(tree, layer, ch, bump_ch=None):
             )
             if dirty: duplicate_lib_node_tree(tao)
 
-        #elif layer.type == 'BACKGROUND' or bump_ch.transition_bump_flip:
-        elif bump_ch.transition_bump_flip:
+        #elif layer.type == 'BACKGROUND' or is_using_transition_bump_flip(bump_ch, layer):
+        elif is_using_transition_bump_flip(bump_ch, layer):
 
             tao, dirty = replace_new_node(
                 tree, ch, 'tao', 'ShaderNodeGroup', 'Transition AO',
@@ -168,8 +168,8 @@ def set_transition_ramp_nodes(tree, layer, ch):
     # Save previous ramp to cache
     save_ramp(tree, ch)
 
-    #if bump_ch and (bump_ch.transition_bump_flip or layer.type == 'BACKGROUND'):
-    if bump_ch and bump_ch.transition_bump_flip:
+    #if bump_ch and (is_using_transition_bump_flip(bump_ch, layer) or layer.type == 'BACKGROUND'):
+    if bump_ch and is_using_transition_bump_flip(bump_ch, layer):
 
         tr_ramp, dirty = replace_new_node(
             tree, ch, 'tr_ramp', 'ShaderNodeGroup', 'Transition Ramp',
@@ -312,7 +312,7 @@ def check_transition_bump_falloff(layer, tree):
         if ch.transition_bump_falloff_type == 'EMULATED_CURVE':
 
             if root_ch.enable_smooth_bump:
-                if ch.transition_bump_flip:
+                if is_using_transition_bump_flip(ch, layer):
                     tb_falloff = replace_new_node(
                         tree, ch, 'tb_falloff', 'ShaderNodeGroup', 'Falloff', 
                         lib.EMULATED_CURVE_SMOOTH_FLIP, hard_replace=True
@@ -323,7 +323,7 @@ def check_transition_bump_falloff(layer, tree):
                         lib.EMULATED_CURVE_SMOOTH, hard_replace=True
                     )
             else:
-                if ch.transition_bump_flip:
+                if is_using_transition_bump_flip(ch, layer):
                     tb_falloff = replace_new_node(
                         tree, ch, 'tb_falloff', 'ShaderNodeGroup', 'Falloff',
                         lib.EMULATED_CURVE_FLIP, hard_replace=True
@@ -386,8 +386,8 @@ def check_transition_bump_falloff(layer, tree):
             inv0 = ori.node_tree.nodes.get('_inverse_0')
             inv1 = ori.node_tree.nodes.get('_inverse_1')
 
-            inv0.mute = not ch.transition_bump_flip
-            inv1.mute = not ch.transition_bump_flip
+            inv0.mute = not is_using_transition_bump_flip(ch, layer)
+            inv1.mute = not is_using_transition_bump_flip(ch, layer)
 
     else:
         remove_node(tree, ch, 'tb_falloff')
@@ -451,7 +451,7 @@ def set_transition_bump_nodes(layer, tree, ch, ch_index):
         tb_inverse.operation = 'SUBTRACT'
         tb_inverse.inputs[0].default_value = 1.0
 
-    if ch.transition_bump_flip or layer.type == 'BACKGROUND':
+    if is_using_transition_bump_flip(ch, layer) or layer.type == 'BACKGROUND':
         im = replace_new_node(
             tree, ch, 'intensity_multiplier',
             'ShaderNodeMath', 'Intensity Multiplier'

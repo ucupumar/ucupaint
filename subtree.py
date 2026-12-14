@@ -584,7 +584,7 @@ def check_mask_mix_nodes(layer, tree=None, specific_mask=None, specific_ch=None)
     need_reconnect = False
 
     trans_bump = get_transition_bump_channel(layer)
-    trans_bump_flip = trans_bump.transition_bump_flip if trans_bump else False
+    trans_bump_flip = is_using_transition_bump_flip(trans_bump, layer) if trans_bump else False
 
     height_process_needed = is_height_process_needed(layer)
 
@@ -1849,6 +1849,9 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
         enable_channel_source_tree(layer, root_ch, ch)
     else: disable_channel_source_tree(layer, root_ch, ch, False)
 
+    # Transition bump flip flag
+    trans_bump_flip = is_using_transition_bump_flip(ch, layer)
+
     if channel_enabled:
 
         # Check modifier trees
@@ -1869,7 +1872,7 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
             if remove_node(tree, ch, 'bump_distance_ignorer'): need_reconnect = True
 
         # Transition bump flipper
-        if ch.enable_transition_bump and ch.transition_bump_flip:
+        if ch.enable_transition_bump and trans_bump_flip:
             tb_distance_flipper, dirty = check_new_node(
                 tree, ch, 'tb_distance_flipper', 'ShaderNodeMath',
                 'Transition Bump Distance Flipper', True
@@ -1881,7 +1884,7 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
             if remove_node(tree, ch, 'tb_distance_flipper'): need_reconnect = True
 
         # Delta calculation node
-        if ch.enable_transition_bump and layer.type != 'NODE_INPUT':
+        if ch.enable_transition_bump and not is_using_simpler_transition_bump(layer):
             tb_delta_calc, dirty = check_new_node(
                 tree, ch, 'tb_delta_calc', 'ShaderNodeGroup',
                 'Transition Bump Delta Calculation', True
@@ -1894,7 +1897,7 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
         # Height Process
         if root_ch.enable_smooth_bump:
             if ch.enable_transition_bump:
-                if ch.transition_bump_crease and not ch.transition_bump_flip:
+                if ch.transition_bump_crease and not trans_bump_flip:
                     lib_name = lib.HEIGHT_PROCESS_TRANSITION_SMOOTH_CREASE
                 elif ch.transition_bump_chain == 0:
                     lib_name = lib.HEIGHT_PROCESS_TRANSITION_SMOOTH_ZERO_CHAIN
@@ -1904,11 +1907,11 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
                 lib_name = lib.HEIGHT_PROCESS_SMOOTH
         else: 
             if ch.enable_transition_bump:
-                if layer.type == 'NODE_INPUT':
-                    if ch.transition_bump_crease and not ch.transition_bump_flip:
+                if is_using_simpler_transition_bump(layer):
+                    if ch.transition_bump_crease and not trans_bump_flip:
                         lib_name = lib.HEIGHT_PROCESS_TRANSITION_CREASE_NO_MIDLEVEL
                     else: lib_name = lib.HEIGHT_PROCESS_TRANSITION_NO_MIDLEVEL
-                elif ch.transition_bump_crease and not ch.transition_bump_flip:
+                elif ch.transition_bump_crease and not trans_bump_flip:
                     lib_name = lib.HEIGHT_PROCESS_TRANSITION_CREASE
                 else:
                     lib_name = lib.HEIGHT_PROCESS_TRANSITION
@@ -1926,14 +1929,14 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
             )
 
             if layer.type != 'GROUP':
-                set_default_value(height_proc, 'Value Max Height', get_layer_channel_bump_distance(layer, ch))
+                if not is_using_simpler_transition_bump(layer): set_default_value(height_proc, 'Value Max Height', get_layer_channel_bump_distance(layer, ch))
             if ch.enable_transition_bump:
-                set_default_value(height_proc, 'Delta', get_transition_disp_delta(layer, ch))
+                if not is_using_simpler_transition_bump(layer): set_default_value(height_proc, 'Delta', get_transition_disp_delta(layer, ch))
                 set_default_value(height_proc, 'Transition Max Height', get_transition_bump_max_distance(ch))
 
             #set_default_value(height_proc, 'Intensity', ch.intensity_value)
 
-            if ch.enable_transition_bump and channel_enabled and ch.transition_bump_crease and not ch.transition_bump_flip:
+            if ch.enable_transition_bump and channel_enabled and ch.transition_bump_crease and not trans_bump_flip:
                 set_default_value(height_proc, 'Crease Factor', ch.transition_bump_crease_factor)
                 set_default_value(height_proc, 'Crease Power', ch.transition_bump_crease_power)
 
@@ -1957,7 +1960,7 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
     if channel_enabled and is_max_height_calc_needed(layer) and (root_ch.use_height_normalize or is_parent_using_transition_bump(layer)): #or root_ch.use_height_as_bump:
 
         if ch.enable_transition_bump:
-            if ch.transition_bump_crease and not ch.transition_bump_flip:
+            if ch.transition_bump_crease and not trans_bump_flip:
                 if ch.height_blend_type in {'ADD', 'SUBTRACT'}:
                     lib_name = lib.CH_MAX_HEIGHT_TBC_ADD_CALC
                 else: lib_name = lib.CH_MAX_HEIGHT_TBC_CALC
@@ -1976,7 +1979,7 @@ def check_layer_height_channel_nodes(tree, layer, root_ch, ch, need_reconnect=Fa
         )
 
         inp = max_height_calc.inputs.get('Is Flipped')
-        if inp: inp.default_value = 1.0 if ch.enable_transition_bump and ch.transition_bump_flip else 0.0
+        if inp: inp.default_value = 1.0 if ch.enable_transition_bump and trans_bump_flip else 0.0
     else:
         if remove_node(tree, ch, 'max_height_calc'): need_reconnect = True
 

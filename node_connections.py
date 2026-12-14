@@ -1158,7 +1158,7 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
     trans_bump_crease = False
     trans_bump_ch = get_transition_bump_channel(layer)
     if trans_bump_ch:
-        trans_bump_flip = trans_bump_ch.transition_bump_flip
+        trans_bump_flip = is_using_transition_bump_flip(trans_bump_ch, layer)
         trans_bump_crease = trans_bump_ch.transition_bump_crease and not trans_bump_flip
 
     compare_alpha = None

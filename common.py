@@ -8742,3 +8742,9 @@ def is_layer_having_node_input(layer):
             return True
 
     return False
+
+def is_using_simpler_transition_bump(layer):
+    return layer.type == 'NODE_INPUT'
+
+def is_using_transition_bump_flip(ch, layer):
+    return ch.enable_transition_bump and ch.transition_bump_flip and not is_using_simpler_transition_bump(layer)

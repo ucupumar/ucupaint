@@ -3334,25 +3334,28 @@ def draw_layer_channels(context, node, layout, layer, layer_tree, image, specifi
                     #    crow.label(text='Offset:') #, icon_value=lib.get_icon('input'))
                     #    crow.prop(ch, 'transition_bump_curved_offset', text='')
 
-                    crow = cccol.row(align=True)
-                    #crow.active = layer.type != 'BACKGROUND'
-                    crow.label(text='Flip:') #, icon_value=lib.get_icon('input'))
-                    crow.prop(ch, 'transition_bump_flip', text='')
+                    trans_bump_flip = is_using_transition_bump_flip(ch, layer)
+
+                    if not is_using_simpler_transition_bump(layer):
+                        crow = cccol.row(align=True)
+                        #crow.active = layer.type != 'BACKGROUND'
+                        crow.label(text='Flip:') #, icon_value=lib.get_icon('input'))
+                        crow.prop(ch, 'transition_bump_flip', text='')
 
                     crow = cccol.row(align=True)
-                    #crow.active = layer.type != 'BACKGROUND' and not ch.transition_bump_flip
-                    crow.active = not ch.transition_bump_flip
+                    #crow.active = layer.type != 'BACKGROUND' and not trans_bump_flip
+                    crow.active = not trans_bump_flip
                     crow.label(text='Crease:') #, icon_value=lib.get_icon('input'))
                     crow.prop(ch, 'transition_bump_crease', text='')
 
                     if ch.transition_bump_crease:
                         crow = cccol.row(align=True)
-                        crow.active = layer.type != 'BACKGROUND' and not ch.transition_bump_flip
+                        crow.active = layer.type != 'BACKGROUND' and not trans_bump_flip
                         crow.label(text='Crease Factor:') #, icon_value=lib.get_icon('input'))
                         draw_input_prop(crow, ch, 'transition_bump_crease_factor', layer=layer)
 
                         crow = cccol.row(align=True)
-                        crow.active = layer.type != 'BACKGROUND' and not ch.transition_bump_flip
+                        crow.active = layer.type != 'BACKGROUND' and not trans_bump_flip
                         crow.label(text='Crease Power:') #, icon_value=lib.get_icon('input'))
                         draw_input_prop(crow, ch, 'transition_bump_crease_power', layer=layer)
 
@@ -7897,7 +7900,7 @@ class YTransitionAOMenu(bpy.types.Menu):
         layout = self.layout
 
         trans_bump = get_transition_bump_channel(context.layer)
-        trans_bump_flip = (trans_bump and trans_bump.transition_bump_flip) or context.layer.type == 'BACKGROUND'
+        trans_bump_flip = (trans_bump and is_using_transition_bump_flip(trans_bump, layer)) or context.layer.type == 'BACKGROUND'
 
         col = layout.column()
 
