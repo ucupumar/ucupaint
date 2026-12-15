@@ -8746,5 +8746,9 @@ def is_layer_having_node_input(layer):
 def is_using_simpler_transition_bump(layer):
     return layer.type == 'NODE_INPUT'
 
-def is_using_transition_bump_flip(ch, layer):
+def is_using_transition_bump_flip(ch, layer=None):
+    if layer == None:
+        yp = ch.id_data.yp
+        m = re.match(r'^yp\.layers\[(\d+)\]\.channels\[(\d+)\]', ch.path_from_id())
+        if m: layer = yp.layers[int(m.group(1))]
     return ch.enable_transition_bump and ch.transition_bump_flip and not is_using_simpler_transition_bump(layer)

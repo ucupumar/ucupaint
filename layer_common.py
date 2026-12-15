@@ -182,9 +182,9 @@ def create_new_combine_bundle_node(mat, yp_node, layer, source=None):
         new_geo.location = (comb.location.x - 400, comb.location.y)
 
 def check_and_connect_combine_bundle_node(mat, yp_node, layer):
+    comb = None
     inp = yp_node.inputs.get(layer.name)
     if inp and len(inp.links) == 0:
-        comb = None
         combs = [n for n in mat.node_tree.nodes if n.label == layer.name]
         for c in combs:
             if c and c.type == 'NodeCombineBundle' and len(c.outputs[0].links) == 0:
@@ -195,6 +195,8 @@ def check_and_connect_combine_bundle_node(mat, yp_node, layer):
 
         if comb:
             mat.node_tree.links.new(comb.outputs[0], inp)
+
+    return comb
 
 def get_combine_bundle_node(yp_node, layer):
     inp = yp_node.inputs.get(layer.name)
@@ -649,7 +651,7 @@ def replace_layer_type(layer, new_type, item_name='', remove_data=False):
     source = source_tree.nodes.get(layer.source)
 
     # Save source to cache
-    if layer.type not in {'BACKGROUND', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS'} and layer.type != new_type:
+    if layer.type not in {'BACKGROUND', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'NODE_INPUT'} and layer.type != new_type:
         setattr(layer, 'cache_' + layer.type.lower(), source.name)
         # Remove uv input link
         if any(source.inputs) and any(source.inputs[0].links):
@@ -660,7 +662,7 @@ def replace_layer_type(layer, new_type, item_name='', remove_data=False):
 
     # Try to get available cache
     cache = None
-    if new_type not in {'IMAGE', 'VCOL', 'BACKGROUND', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS'} or (new_type in {'IMAGE', 'VCOL'} and item_name == ''):
+    if new_type not in {'IMAGE', 'VCOL', 'BACKGROUND', 'GROUP', 'HEMI', 'EDGE_DETECT', 'AO', 'PREV_LAYERS', 'NODE_INPUT'} or (new_type in {'IMAGE', 'VCOL'} and item_name == ''):
         cache = tree.nodes.get(getattr(layer, 'cache_' + new_type.lower()))
 
     if cache:
@@ -668,7 +670,7 @@ def replace_layer_type(layer, new_type, item_name='', remove_data=False):
         setattr(layer, 'cache_' + new_type.lower(), '')
         cache.label = 'Source'
     else:
-        if is_layer_a_bundle_input(layer):
+        if new_type == 'NODE_INPUT' and layer.input_type == 'BUNDLE':
             source = new_node(source_tree, layer, 'source', 'NodeSeparateBundle', 'Source')
         else: source = new_node(source_tree, layer, 'source', layer_node_bl_idnames[new_type], 'Source')
 
@@ -808,7 +810,11 @@ def replace_layer_type(layer, new_type, item_name='', remove_data=False):
         for mat in mats:
             yp_nodes = get_nodes_using_yp(mat, yp)
             for yp_node in yp_nodes:
-                check_and_connect_combine_bundle_node(mat, yp_node, layer)
+                comb = check_and_connect_combine_bundle_node(mat, yp_node, layer)
+
+                # Sync bundle sockets
+                from . import input_layer
+                input_layer.sync_bundle_input_layer(layer, yp_node, comb)
 
     # Update UI
     bpy.context.window_manager.ypui.need_update = True

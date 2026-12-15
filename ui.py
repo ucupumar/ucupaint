@@ -7900,7 +7900,7 @@ class YTransitionAOMenu(bpy.types.Menu):
         layout = self.layout
 
         trans_bump = get_transition_bump_channel(context.layer)
-        trans_bump_flip = (trans_bump and is_using_transition_bump_flip(trans_bump, layer)) or context.layer.type == 'BACKGROUND'
+        trans_bump_flip = (trans_bump and is_using_transition_bump_flip(trans_bump)) or context.layer.type == 'BACKGROUND'
 
         col = layout.column()
 
@@ -8524,7 +8524,6 @@ class YLayerTypeMenu(bpy.types.Menu):
 
         col.separator()
 
-
         label = 'Node Input'
         if layer.type == 'NODE_INPUT':
             if layer.input_type == 'BUNDLE':
@@ -8532,6 +8531,8 @@ class YLayerTypeMenu(bpy.types.Menu):
             else: owner, prop = get_input_socket_layer_owner_prop(layer)
             if owner != layer:
                 label += ' ('+getattr(owner, prop)+')'
+        else:
+            label += ' ('+layer.input_type.title()+')'
 
         icon = 'RADIOBUT_ON' if layer.type == 'NODE_INPUT' else 'RADIOBUT_OFF'
         col.operator('wm.y_replace_layer_type', text=label, icon=icon).type = 'NODE_INPUT'
