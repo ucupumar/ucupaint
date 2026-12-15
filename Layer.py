@@ -6330,6 +6330,7 @@ class YLayerChannel(bpy.types.PropertyGroup):
     tb_bump_flip : StringProperty(default='')
     tb_inverse : StringProperty(default='')
     tb_intensity_multiplier : StringProperty(default='')
+    tb_multiplier_switch : StringProperty(default='')
     tb_distance_flipper : StringProperty(default='')
     tb_delta_calc : StringProperty(default='')
     max_height_calc : StringProperty(default='')

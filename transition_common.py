@@ -451,6 +451,16 @@ def set_transition_bump_nodes(layer, tree, ch, ch_index):
         tb_inverse.operation = 'SUBTRACT'
         tb_inverse.inputs[0].default_value = 1.0
 
+    # Intensity switch
+    if is_using_simpler_transition_bump(layer):
+        tbms = replace_new_node(
+            tree, ch, 'tb_multiplier_switch',
+            'ShaderNodeGroup', 'Transition Multiplier Switch',
+            lib.TRANSITION_MULTIPLIER_SWITCH
+        )
+    else:
+        remove_node(tree, ch, 'tb_multiplier_switch')
+
     if is_using_transition_bump_flip(ch, layer) or layer.type == 'BACKGROUND':
         im = replace_new_node(
             tree, ch, 'intensity_multiplier',
@@ -496,6 +506,7 @@ def remove_transition_bump_nodes(layer, tree, ch, ch_index):
     remove_node(tree, ch, 'tb_bump_flip')
     remove_node(tree, ch, 'tb_inverse')
     remove_node(tree, ch, 'tb_intensity_multiplier')
+    remove_node(tree, ch, 'tb_multiplier_switch')
 
     remove_node(tree, ch, 'tb_falloff')
     remove_node(tree, ch, 'tb_falloff_n')

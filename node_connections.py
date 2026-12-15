@@ -1170,6 +1170,7 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
             if height_blend: compare_alpha = height_blend.outputs.get('Normal Alpha')
 
     chain = -1
+    tb_distance = None
     tb_value = None
     tb_second_value = None
     if trans_bump_ch:
@@ -1179,8 +1180,16 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
 
         chain = min(chain, trans_bump_ch.transition_bump_chain)
 
+        tb_distance = get_essential_node(tree, TREE_START).get(get_entity_input_name(trans_bump_ch, 'transition_bump_distance'))
         tb_value = get_essential_node(tree, TREE_START).get(get_entity_input_name(trans_bump_ch, 'transition_bump_value'))
         tb_second_value = get_essential_node(tree, TREE_START).get(get_entity_input_name(trans_bump_ch, 'transition_bump_second_edge_value'))
+
+        tb_multiplier_switch = nodes.get(trans_bump_ch.tb_multiplier_switch)
+        if tb_multiplier_switch:
+            if tb_distance: create_link(tree, tb_distance, tb_multiplier_switch.inputs['Max Height'])
+            if tb_value and tb_second_value:
+                tb_value = create_link(tree, tb_value, tb_multiplier_switch.inputs['Multiplier 1'])['Multiplier 1']
+                tb_second_value = create_link(tree, tb_second_value, tb_multiplier_switch.inputs['Multiplier 2'])['Multiplier 2']
 
     # Root mask value for merging mask
     root_mask_val = get_essential_node(tree, ONE_VALUE)[0]
@@ -1673,10 +1682,8 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
             end_chain, end_chain_crease, pure, remains = do_height_mask_loops(tree, layer, i, chain, alpha_after_mod)
 
             # Transition bump
-            tb_distance = None
             tb_intensity_multiplier = None
             if ch.enable_transition_bump: # and ch.enable:
-                tb_distance = get_essential_node(tree, TREE_START).get(get_entity_input_name(ch, 'transition_bump_distance'))
                 tb_intensity_multiplier = nodes.get(ch.tb_intensity_multiplier)
 
                 if tb_distance:

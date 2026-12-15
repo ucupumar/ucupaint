@@ -74,6 +74,7 @@ INTENSITY_MULTIPLIER_SHARPEN_NO_FACTOR ='~yPL Intensity Multiplier Sharpen No Fa
 INTENSITY_MULTIPLIER_INVERT ='~yPL Intensity Multiplier Invert'
 GET_BITANGENT ='~yPL Get Bitangent'
 BITANGENT_FROM_NATIVE_TANGENT = '~yPL Bitangent from Native Tangent'
+TRANSITION_MULTIPLIER_SWITCH = '~yPL Transition Multiplier Switch'
 
 TANGENT_PROCESS = '~yPL Tangent Process' # For Blender 2.80 to 2.93
 TANGENT_PROCESS_300 = '~yPL Tangent Process 3.0' # For Blender 3.0 and above

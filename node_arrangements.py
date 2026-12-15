@@ -529,6 +529,9 @@ def rearrange_transition_bump_nodes(tree, ch, loc):
     #    if check_set_node_loc(tree, ch.tb_falloff, loc):
     #        loc.y -= 150
 
+    if check_set_node_loc(tree, ch.tb_multiplier_switch, loc, False):
+        loc.x += 170.0
+
     if check_set_node_loc(tree, ch.tb_inverse, loc):
         loc.x += 170.0
 
