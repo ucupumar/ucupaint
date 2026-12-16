@@ -1913,7 +1913,7 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
                 if tb_second_value:
                     create_link(tree, tb_second_value, tr_ramp.inputs['Multiplier'])
 
-                elif ch.transition_ramp_intensity_unlink and ch.transition_ramp_blend_type == 'MIX':
+                if ch.transition_ramp_intensity_unlink and ch.transition_ramp_blend_type == 'MIX':
                     if 'Remaining Alpha' in tr_ramp.inputs:
                         create_link(tree, alpha_before_intensity, tr_ramp.inputs['Remaining Alpha'])
                     if 'Channel Intensity' in tr_ramp.inputs:
