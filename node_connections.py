@@ -1518,7 +1518,7 @@ def reconnect_layer_nodes(layer, ch_idx=-1, merge_mask=False):
 
         # For transition input
         transition_input = alpha
-        if chain == 0 and intensity_multiplier:
+        if chain <= 0 and intensity_multiplier:
             alpha = create_link(tree, alpha, intensity_multiplier.inputs[0])[0]
 
         # Mask multiplies
