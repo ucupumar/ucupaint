@@ -765,6 +765,12 @@ def auto_setup_active_yp_new_channel(mode, channel_pair_name='', blend_method='H
     elif mode == 'EMISSION':
         ch_name = 'Emission'
         ch_type = 'RGB'
+    elif mode == 'ROUGHNESS':
+        ch_name = 'Roughness'
+        ch_type = 'VALUE'
+    elif mode == 'METALLIC':
+        ch_name = 'Metallic'
+        ch_type = 'VALUE'
 
     # Check if channel with same name is already available
     same_channel = [c for c in yp.channels if c.name == ch_name]
@@ -809,7 +815,27 @@ def auto_setup_active_yp_new_channel(mode, channel_pair_name='', blend_method='H
         if emission_inp == None:
             if yp.use_baked != ori_use_baked:
                 yp.use_baked = True
-            return "There's no proper emission input found in the material nodes!"
+            return "There's no emission input found in the connected nodes!"
+
+    rm_inp = None
+    if mode in {'ROUGHNESS', 'METALLIC'}:
+        # Get available channel connections
+        for ch in yp.channels:
+            outp = node.outputs.get(ch.name)
+            if outp and len(outp.links) > 0:
+                for link in outp.links:
+                    for inp in link.to_node.inputs:
+                        if inp.name == ch_name:
+                            rm_inp = inp
+                            break
+                    if rm_inp != None: break
+            if rm_inp != None: break
+
+        if rm_inp == None:
+            if yp.use_baked != ori_use_baked:
+                yp.use_baked = True
+            label = 'Roughness' if mode == 'ROUGHNESS' else 'Metallic'
+            return "There's no "+label+" input found in the connected nodes!"
 
     # Check for normal input
     normal_inp = None
@@ -893,6 +919,11 @@ def auto_setup_active_yp_new_channel(mode, channel_pair_name='', blend_method='H
             emission_strength_inp.default_value = 1.0
 
         bundle_default_value = 0.0
+
+    elif mode in {'METALLIC', 'ROUGHNESS'}:
+        outp = node.outputs.get(channel.name)
+        mat.node_tree.links.new(outp, rm_inp)
+        set_input_default_value(node, channel)
 
     elif mode == 'VDISP':
         do_displacement_node_setup(mat, node, channel, is_vector_disp=True)

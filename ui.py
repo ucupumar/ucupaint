@@ -6989,6 +6989,12 @@ class YNewChannelMenu(bpy.types.Menu):
         col.operator("wm.y_auto_setup_new_ypaint_channel", icon_value=icon_value, text='Emission').mode = 'EMISSION'
 
         icon_value = lib.get_icon(lib.channel_custom_icon_dict['VALUE'])
+        col.operator("wm.y_auto_setup_new_ypaint_channel", icon_value=icon_value, text='Metallic').mode = 'METALLIC'
+
+        icon_value = lib.get_icon(lib.channel_custom_icon_dict['VALUE'])
+        col.operator("wm.y_auto_setup_new_ypaint_channel", icon_value=icon_value, text='Roughness').mode = 'ROUGHNESS'
+
+        icon_value = lib.get_icon(lib.channel_custom_icon_dict['VALUE'])
         col.operator("wm.y_auto_setup_new_ypaint_channel", icon_value=icon_value, text='Height').mode = 'HEIGHT'
 
         icon_value = lib.get_icon(lib.channel_custom_icon_dict['VECTOR'])

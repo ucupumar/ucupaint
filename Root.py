@@ -1152,6 +1152,8 @@ class YAutoSetupNewYPaintChannel(bpy.types.Operator, BaseOperator.BlendMethodOpt
             ('ALPHA', 'Alpha', ''),
             ('AO', 'Ambient Occlusion', ''),
             ('EMISSION', 'Emission', ''),
+            ('METALLIC', 'Metallic', ''),
+            ('ROUGHNESS', 'Roughness', ''),
             ('HEIGHT', 'Height', ''),
             ('NORMAL', 'Normal', ''),
             ('VDISP', 'Vector Displacement', ''),
