@@ -178,10 +178,10 @@ def is_join_objects_problematic(yp, mat=None):
 def get_mesh_corner_arrays(me):
     # Vertex positions, faces, edges, corners and corner normals as arrays
     nv, ne, npf, nl = len(me.vertices), len(me.edges), len(me.polygons), len(me.loops)
-    co = numpy.empty(nv * 3, dtype=numpy.float32); me.vertices.foreach_get('co', co); co.shape = (-1, 3)
+    co = numpy.empty(nv * 3, dtype=numpy.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     ls = numpy.empty(npf, dtype=numpy.int64); me.polygons.foreach_get('loop_start', ls)
     lt = numpy.empty(npf, dtype=numpy.int64); me.polygons.foreach_get('loop_total', lt)
-    ev = numpy.empty(ne * 2, dtype=numpy.int64); me.edges.foreach_get('vertices', ev); ev.shape = (-1, 2)
+    ev = numpy.empty(ne * 2, dtype=numpy.int64); me.edges.foreach_get('vertices', ev); ev = ev.reshape(-1, 2)
     le = numpy.empty(nl, dtype=numpy.int64); me.loops.foreach_get('edge_index', le)
     lv = numpy.empty(nl, dtype=numpy.int64); me.loops.foreach_get('vertex_index', lv)
 
@@ -191,7 +191,7 @@ def get_mesh_corner_arrays(me):
     else:
         me.calc_normals_split()
         me.loops.foreach_get('normal', cn)
-    cn.shape = (-1, 3)
+    cn = cn.reshape(-1, 3)
 
     return co, ls, lt, ev, le, lv, cn
 
@@ -228,7 +228,7 @@ def fill_curvature_vcol(obj, distance, vcol_name):
     nv, ne, npf, nl = len(me.vertices), len(me.edges), len(me.polygons), len(me.loops)
     if nv == 0 or ne == 0 or npf == 0: return
 
-    fn = numpy.empty(npf * 3, dtype=numpy.float32); me.polygons.foreach_get('normal', fn); fn.shape = (-1, 3)
+    fn = numpy.empty(npf * 3, dtype=numpy.float32); me.polygons.foreach_get('normal', fn); fn = fn.reshape(-1, 3)
     area = numpy.empty(npf, dtype=numpy.float32); me.polygons.foreach_get('area', area)
     co, ls, lt, ev, le, lv, cn = get_mesh_corner_arrays(me)
     lp = numpy.repeat(numpy.arange(npf), lt)
@@ -641,7 +641,7 @@ def normalize_image_values(image):
     pxs = numpy.empty(shape=image.size[0] * image.size[1] * 4, dtype=numpy.float32)
     image.pixels.foreach_get(pxs)
 
-    pxs.shape = (-1, 4)
+    pxs = pxs.reshape(-1, 4)
     min_val = pxs[:, :3].min()
     max_val = pxs[:, :3].max()
 
@@ -656,7 +656,7 @@ def get_image_minmax_value(image):
         pxs = numpy.empty(shape=image.size[0] * image.size[1] * 4, dtype=numpy.float32)
         image.pixels.foreach_get(pxs)
 
-        pxs.shape = (-1, image.size[0], 4)
+        pxs = pxs.reshape(-1, image.size[0], 4)
 
         # Set alpha to half
         pxs *= (1, 1, 1, 0.5)
@@ -4204,7 +4204,7 @@ def fill_wireframe_uvs(obj, temp_uv, scale_uv):
     lt = numpy.empty(npf, dtype=numpy.int64); me.polygons.foreach_get('loop_total', lt)
     ls = numpy.empty(npf, dtype=numpy.int64); me.polygons.foreach_get('loop_start', ls)
     lv = numpy.empty(nl, dtype=numpy.int64); me.loops.foreach_get('vertex_index', lv)
-    co = numpy.empty(nv * 3, dtype=numpy.float32); me.vertices.foreach_get('co', co); co.shape = (-1, 3)
+    co = numpy.empty(nv * 3, dtype=numpy.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     mw = numpy.array(obj.matrix_world, dtype=numpy.float32)
     cow = co @ mw[:3, :3].T + mw[:3, 3]
 
