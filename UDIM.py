@@ -113,7 +113,7 @@ def get_tile_numbers(objs, uv_name):
         arr = numpy.append(arr, uv_arr)
 
     # Reshape the array to 2D
-    arr.shape = (arr.shape[0] // 2, 2)
+    arr = arr.reshape(arr.shape[0] // 2, 2)
 
     # Tolerance to skip value around x.0
     trange = [UV_TOLERANCE / 2.0, 1.0 - (UV_TOLERANCE / 2.0)]

@@ -3154,7 +3154,7 @@ class YMergeLayer(bpy.types.Operator, BaseBakeOperator):
                 if upper_vcol and lower_vcol:
 
                     cols = numpy.zeros(len(obj.data.loops) * 4, dtype=numpy.float32)
-                    cols.shape = (cols.shape[0] // 4, 4)
+                    cols = cols.reshape(cols.shape[0] // 4, 4)
 
                     for i, l in enumerate(obj.data.loops):
                         cols[i] = blend_color_mix_byte(lower_vcol.data[i].color, upper_vcol.data[i].color, 
