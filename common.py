@@ -4017,7 +4017,7 @@ def refresh_temp_uv(obj, entity):
     # Create numpy array to store uv coordinates
     arr = numpy.zeros(len(obj.data.loops) * 2, dtype=numpy.float32)
     temp_uv_layer.data.foreach_get('uv', arr)
-    arr.shape = (arr.shape[0] // 2, 2)
+    arr = arr.reshape(arr.shape[0] // 2, 2)
 
     # Matrix transformation for each uv coordinates
     if is_bl_newer_than(2, 80):
@@ -7568,8 +7568,8 @@ def copy_image_channel_pixels(src, dest, src_idx=0, dest_idx=0, segment=None, se
         src.pixels.foreach_get(src_pxs)
 
         # Set array to 3d
-        dest_pxs.shape = (-1, dest.size[0], 4)
-        src_pxs.shape = (-1, src.size[0], 4)
+        dest_pxs = dest_pxs.reshape(-1, dest.size[0], 4)
+        src_pxs = src_pxs.reshape(-1, src.size[0], 4)
 
         # Copy to selected channel
         if invert_value:
@@ -7631,8 +7631,8 @@ def copy_image_pixels(src, dest, segment=None, segment_src=None):
         src.pixels.foreach_get(source_pxs)
 
         # Set array to 3d
-        target_pxs.shape = (-1, dest.size[0], 4)
-        source_pxs.shape = (-1, src.size[0], 4)
+        target_pxs = target_pxs.reshape(-1, dest.size[0], 4)
+        source_pxs = source_pxs.reshape(-1, src.size[0], 4)
 
         target_pxs[start_y:start_y+height, start_x:start_x+width] = source_pxs[src_start_y:src_start_y+height, src_start_x:src_start_x+width]
 
@@ -7687,7 +7687,7 @@ def set_image_pixels(image, color, segment=None):
         image.pixels.foreach_get(pxs)
 
         # Set array to 3d
-        pxs.shape = (-1, image.size[0], 4)
+        pxs = pxs.reshape(-1, image.size[0], 4)
 
         pxs[start_y:start_y+height, start_x:start_x+width] = color
         image.pixels.foreach_set(pxs.ravel())
@@ -7726,7 +7726,7 @@ def set_image_pixels_to_srgb(image, segment=None):
         image.pixels.foreach_get(pxs)
 
         # Set array to 3d
-        pxs.shape = (-1, image.size[0], 4)
+        pxs = pxs.reshape(-1, image.size[0], 4)
 
         # Do srgb conversion
         vecfunc = numpy.vectorize(linear_to_srgb_per_element)
@@ -7769,7 +7769,7 @@ def set_image_pixels_to_linear(image, segment=None, power=1):
         image.pixels.foreach_get(pxs)
 
         # Set array to 3d
-        pxs.shape = (-1, image.size[0], 4)
+        pxs = pxs.reshape(-1, image.size[0], 4)
 
         # Do linear conversion
         vecfunc = numpy.vectorize(srgb_to_linear_per_element)
@@ -7814,7 +7814,7 @@ def multiply_image_rgb_by_alpha(image, segment=None, power=1):
         image.pixels.foreach_get(pxs)
 
         # Set array to 3d
-        pxs.shape = (-1, image.size[0], 4)
+        pxs = pxs.reshape(-1, image.size[0], 4)
 
         # Do linear conversion
         for i in range(3):
@@ -7859,7 +7859,7 @@ def divide_image_rgb_by_alpha(image, segment=None):
         image.pixels.foreach_get(pxs)
 
         # Set array to 3d
-        pxs.shape = (-1, image.size[0], 4)
+        pxs = pxs.reshape(-1, image.size[0], 4)
 
         # Do linear conversion
         for i in range(3):

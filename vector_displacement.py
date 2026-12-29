@@ -631,7 +631,7 @@ def get_offset_attributes(base, sclupted_mesh, layer_disabled_mesh=None, intensi
         offset = numpy.divide(offset, intensity)
 
     max_value = numpy.abs(offset).max()  
-    offset.shape = (offset.shape[0] // 3, 3)
+    offset = offset.reshape(offset.shape[0] // 3, 3)
     
     # Create new attribute to store the offset
     att = base.data.attributes.get(OFFSET_ATTR)
