@@ -176,6 +176,7 @@ def add_new_mask(
         mapping.vector_type = 'POINT' #if segment else 'TEXTURE'
 
         if segment:
+            from . import ImageAtlas
             ImageAtlas.set_segment_mapping(mask, segment, image)
             refresh_temp_uv(bpy.context.object, mask)
 
