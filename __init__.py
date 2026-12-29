@@ -45,6 +45,7 @@ if "bpy" in locals():
     importlib.reload(vector_displacement)
     importlib.reload(bake_common)
     importlib.reload(vcol_editor)
+    importlib.reload(world_brush)
     importlib.reload(transition)
     importlib.reload(BakeTarget)
     importlib.reload(MaskModifier)
@@ -71,7 +72,7 @@ else:
     from . import image_ops, modifier_common, Decal, ui, subtree, transition_common, input_outputs, node_arrangements, node_connections, ListItem, BakeInfo, UDIM, ImageAtlas
     from . import channel_common, mask_common, layer_common
     from . import displacement_common, vector_displacement_lib, vector_displacement, bake_common
-    from . import vcol_editor, transition, BakeTarget, MaskModifier, Mask, Modifier, NormalMapModifier, Layer, preview_mode, Bake, BakeToLayer, Root, versioning
+    from . import vcol_editor, world_brush, transition, BakeTarget, MaskModifier, Mask, Modifier, NormalMapModifier, Layer, preview_mode, Bake, BakeToLayer, Root, versioning
     if is_available('.addon_updater_ops'): from . import addon_updater_ops
     if is_available('.Test'): from . import Test
     if is_available('.psd_io'): from . import psd_io
@@ -103,6 +104,7 @@ def register():
     Decal.register()
     ui.register()
     vcol_editor.register()
+    world_brush.register()
     transition.register()
     ListItem.register()
     BakeInfo.register()
@@ -138,6 +140,7 @@ def unregister():
     Decal.unregister()
     ui.unregister()
     vcol_editor.unregister()
+    world_brush.unregister()
     transition.unregister()
     ListItem.unregister()
     BakeInfo.unregister()
