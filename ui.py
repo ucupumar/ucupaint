@@ -4322,10 +4322,14 @@ def draw_baked_ui(context, layout, node):
     icon = 'FILE_TICK'
     row.operator('wm.y_save_all_baked_images', text='Save As All...', icon=icon).copy = False
     row.operator('wm.y_save_all_baked_images', text='Save Copies All...', icon=icon).copy = True
-
+    
     # Remove baked data button
     icon = 'TRASH' if is_bl_newer_than(2, 80) else 'CANCEL'
     row.operator('wm.y_delete_baked_channel_images', text='', icon=icon)
+
+    # Export button
+    row = layout.row(align=True)
+    row.operator('export_scene.gltf', text='Export As glTF...', icon='EXPORT')
 
     return
 

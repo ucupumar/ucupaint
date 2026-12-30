@@ -39,6 +39,8 @@ ACTIVE_UV_NODE = '___ACTIVE_UV__'
 TEMP_EMIT_WHITE = '__EMIT_WHITE__'
 TEMP_MATERIAL = '__TEMP_MATERIAL_'
 
+SWAPPED_MUTED_SUFFIX = '___SWAPPED_MUTED'
+
 blur_type_labels = {
     'NOISE' : 'Noise',
     'FLAT' : 'Flat',
@@ -1187,7 +1189,8 @@ def prepare_bake_settings(
         source_objs=[], bake_device='CPU', use_denoising=False, margin_type='ADJACENT_FACES', 
         use_cage=False, cage_object_name='', 
         normal_space='TANGENT', use_osl=False,
-        unlink_world=True
+        unlink_world=True,
+        disable_camera_ray_transparency=False,
     ):
 
     scene = bpy.context.scene
@@ -1386,9 +1389,12 @@ def prepare_bake_settings(
     book['ori_mat_objs'] = []
     book['ori_mat_objs_active_nodes'] = []
 
+    active_mats = []
+
     for o in objs:
         mat = o.active_material
         if not mat: continue
+        if mat not in active_mats: active_mats.append(mat)
 
         # Remember other material active nodes
         active_node_names = []
@@ -1425,6 +1431,36 @@ def prepare_bake_settings(
                     temp = m.node_tree.nodes.new('ShaderNodeTexImage')
                     temp.name = EMPTY_IMG_NODE
                 m.node_tree.nodes.active = temp
+
+    # Disable camera ray node if found
+    book['any_swapped_muted_nodes'] = False
+    if disable_camera_ray_transparency and any(active_mats):
+        for mat in active_mats:
+            if not is_mat_use_nodes(mat): continue
+
+            # Check for mix bsdf node that connected to camera ray and transparent bsdf
+            for n in mat.node_tree.nodes:
+                if n.type == 'MIX_SHADER' and not n.mute:
+                    if any([i for i in n.inputs if len(i.links) == 0]): continue
+
+                    # Check for connected input nodes
+                    from_node_0 = n.inputs[0].links[0].from_node
+                    from_node_1 = n.inputs[1].links[0].from_node
+                    from_node_2 = n.inputs[2].links[0].from_node
+                    from_socket_0_name = n.inputs[0].links[0].from_socket.name
+                    from_socket_1_name = n.inputs[1].links[0].from_socket.name
+                    from_socket_2_name = n.inputs[2].links[0].from_socket.name
+
+                    if from_node_0.type == 'LIGHT_PATH' and from_socket_0_name == 'Is Camera Ray' and from_node_1.type == 'BSDF_TRANSPARENT':
+
+                        # Swap socket and mute
+                        mat.node_tree.links.new(from_node_2.outputs[from_socket_2_name], n.inputs[1])
+                        mat.node_tree.links.new(from_node_1.outputs[from_socket_1_name], n.inputs[2])
+                        n.mute = True
+
+                        n.name += SWAPPED_MUTED_SUFFIX
+
+                        book['any_swapped_muted_nodes'] = True
 
     # Set active uv layers
     if uv_map != '':
@@ -1655,6 +1691,25 @@ def recover_bake_settings(book, yp=None, recover_active_uv=False, mat=None):
                 if temp: m.node_tree.nodes.remove(temp)
                 #act_uv = m.node_tree.nodes.get(ACTIVE_UV_NODE)
                 #if act_uv: m.node_tree.nodes.remove(act_uv)
+
+                # Recover swapped muted nodes
+                if book['any_swapped_muted_nodes'] and m == o.active_material:
+                    for n in m.node_tree.nodes:
+                        if n.name.endswith(SWAPPED_MUTED_SUFFIX):
+
+                            from_node_0 = n.inputs[0].links[0].from_node
+                            from_node_1 = n.inputs[1].links[0].from_node
+                            from_node_2 = n.inputs[2].links[0].from_node
+                            from_socket_0_name = n.inputs[0].links[0].from_socket.name
+                            from_socket_1_name = n.inputs[1].links[0].from_socket.name
+                            from_socket_2_name = n.inputs[2].links[0].from_socket.name
+
+                            # Swap socket and unmute
+                            mat.node_tree.links.new(from_node_2.outputs[from_socket_2_name], n.inputs[1])
+                            mat.node_tree.links.new(from_node_1.outputs[from_socket_1_name], n.inputs[2])
+                            n.mute = False
+
+                            n.name.replace(SWAPPED_MUTED_SUFFIX, '')
 
 def prepare_composite_settings(res_x=1024, res_y=1024, use_hdr=False):
     book = {}
@@ -4645,7 +4700,8 @@ def bake_to_entity(bprops, overwrite_img=None, segment=None):
         source_objs=other_objs, use_denoising=False, margin_type=bprops.margin_type,
         use_cage = bprops.use_cage, cage_object_name = bprops.cage_object_name,
         normal_space = 'TANGENT' if bprops.type != 'OBJECT_SPACE_NORMAL' else 'OBJECT',
-        use_osl = use_osl
+        use_osl = use_osl,
+        disable_camera_ray_transparency = bprops.type == 'AO',
     )
     # Set multires level
     #ori_multires_levels = {}

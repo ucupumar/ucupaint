@@ -435,25 +435,55 @@ def do_alpha_setup(mat, node, channel):
 
         # Create new transparent and mix bsdf if target node is BSDF
         if not target_socket and not new_nodes_created and any([o for o in target_node.outputs if o.type == 'SHADER']):
+
             # Shift some nodes to the right
             for n in tree.nodes:
                 if n.location.x > target_node.location.x and n.location.x < target_node.location.x + 350:
-                    n.location.x += 200
+                    n.location.x += 400
 
             mix_bsdf = tree.nodes.new('ShaderNodeMixShader')
             mix_bsdf.location = (target_node.location.x + 200, target_node.location.y)
             mix_bsdf.inputs[0].default_value = 1.0
+
             transp_bsdf = tree.nodes.new('ShaderNodeBsdfTransparent')
-            transp_bsdf.location = (target_node.location.x, target_node.location.y + 100)
+            transp_bsdf.location = (target_node.location.x, target_node.location.y + 180)
+
+            target_socket = mix_bsdf.inputs[0]
+            last_mix = mix_bsdf
+
+            if True:
+
+                # Light path node for camera ray checking
+                light_path = tree.nodes.new('ShaderNodeLightPath')
+                light_path.location = (target_node.location.x, target_node.location.y + 80)
+
+                # Get camera ray socket
+                cam_ray_soc = None
+                for outp in light_path.outputs:
+                    if outp.name != 'Is Camera Ray':
+                        # Hide other sockets
+                        outp.hide = True
+                    else: cam_ray_soc = outp
+                if cam_ray_soc: tree.links.new(cam_ray_soc, mix_bsdf.inputs[0])
+
+                mix_bsdf_1 = tree.nodes.new('ShaderNodeMixShader')
+                mix_bsdf_1.location = (target_node.location.x + 400, target_node.location.y)
+                mix_bsdf_1.inputs[0].default_value = 1.0
+
+                tree.links.new(transp_bsdf.outputs[0], mix_bsdf_1.inputs[1])
+                tree.links.new(mix_bsdf.outputs[0], mix_bsdf_1.inputs[2])
+
+                target_socket = mix_bsdf_1.inputs[0]
+                last_mix = mix_bsdf_1
 
             final_sockets = []
             if len(target_node.outputs) > 0:
                 final_sockets = [l.to_socket for l in target_node.outputs[0].links]
                 tree.links.new(target_node.outputs[0], mix_bsdf.inputs[2])
             tree.links.new(transp_bsdf.outputs[0], mix_bsdf.inputs[1])
-            target_socket = mix_bsdf.inputs[0]
+
             if final_sockets: 
-                tree.links.new(mix_bsdf.outputs[0], final_sockets[0])
+                tree.links.new(last_mix.outputs[0], final_sockets[0])
 
             new_nodes_created = True
 
@@ -462,7 +492,7 @@ def do_alpha_setup(mat, node, channel):
             # Shift some nodes to the right
             for n in tree.nodes:
                 if n.location.x > node.location.x and n.location.x < node.location.x + 350:
-                    n.location.x += 200
+                    n.location.x += 400
 
             mix_bsdf = tree.nodes.new('ShaderNodeMixShader')
             mix_bsdf.location = (node.location.x + 200, node.location.y)
