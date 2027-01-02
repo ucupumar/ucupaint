@@ -483,9 +483,13 @@ def do_alpha_setup(mat, node, channel):
             if len(target_node.outputs) > 0:
                 final_sockets = [l.to_socket for l in target_node.outputs[0].links]
                 tree.links.new(target_node.outputs[0], mix_bsdf.inputs[2])
-            elif target_node.type == 'OUTPUT_MATERIAL' and len(node.outputs) == 2: 
-                final_sockets = [l.to_socket for l in node.outputs[0].links]
-                tree.links.new(node.outputs[0], mix_bsdf.inputs[2])
+            elif target_node.type == 'OUTPUT_MATERIAL':
+                color_ch, alpha_ch = get_color_alpha_ch_pairs(yp)
+                if color_ch and alpha_ch == channel:
+                    color_outp = node.outputs.get(color_ch.name)
+                    if color_outp:
+                        final_sockets = [l.to_socket for l in color_outp.links]
+                        tree.links.new(color_outp, mix_bsdf.inputs[2])
             tree.links.new(transp_bsdf.outputs[0], mix_bsdf.inputs[1])
 
             if final_sockets: 

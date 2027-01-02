@@ -1992,6 +1992,10 @@ def rearrange_yp_nodes(group_tree):
             any_node = True
             loc.x += 200
 
+        if check_set_node_loc(group_tree, ch.end_round, loc):
+            any_node = True
+            loc.x += 200
+
         #if check_set_node_loc(group_tree, ch.baked_normal_flip, loc):
         #    loc.x += 200
 

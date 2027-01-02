@@ -3475,14 +3475,15 @@ class YMergeMask(bpy.types.Operator, BaseBakeOperator):
 def copy_default_value(inp_source, inp_target):
     if inp_target.bl_idname == inp_source.bl_idname:
         inp_target.default_value = inp_source.default_value
-    elif isinstance(inp_target.default_value, float) and isinstance(inp_source.default_value, float):
-        inp_target.default_value = inp_source.default_value
-    elif isinstance(inp_target.default_value, float):
-        avg = sum([inp_source.default_value[i] for i in range(3)]) / 3
-        inp_target.default_value = avg
-    elif isinstance(inp_source.default_value, float):
-        for i in range(3):
-            inp_target.default_value[i] = inp_source.default_value
+    elif hasattr(inp_target, 'default_value'):
+        if isinstance(inp_target.default_value, float) and isinstance(inp_source.default_value, float):
+            inp_target.default_value = inp_source.default_value
+        elif isinstance(inp_target.default_value, float):
+            avg = sum([inp_source.default_value[i] for i in range(3)]) / 3
+            inp_target.default_value = avg
+        elif isinstance(inp_source.default_value, float):
+            for i in range(3):
+                inp_target.default_value[i] = inp_source.default_value
 
 def set_outside_loc(node, loc_x, loc_y, frame):
     node.parent = None
@@ -3660,6 +3661,14 @@ def update_enable_baked_outside(self, context):
                 set_outside_loc(baked_combine_xyz_outside, loc_x, loc_y, bt_frame)
                 loc_x += 200
 
+            end_round_outside = None
+            if ch.special_type == 'ALPHA':
+                end_round_outside = check_new_node(mtree, ch, 'end_round_outside', 'ShaderNodeMath')
+                end_round_outside.operation = 'ROUND'
+                end_round_outside.mute = not ch.alpha_clip
+                set_outside_loc(end_round_outside, loc_x, loc_y, bt_frame)
+                loc_x += 200
+
             baked_normal = None
             if ch.special_type == 'NORMAL':
                 baked_normal = tree.nodes.get(ch.baked_normal)
@@ -3668,7 +3677,7 @@ def update_enable_baked_outside(self, context):
                     baked_normal_outside.uv_map = baked_normal.uv_map
                     set_outside_loc(baked_normal_outside, loc_x, loc_y, bt_frame)
             
-            if baked_combine_xyz or baked_normal:
+            if baked_combine_xyz or baked_normal or end_round_outside:
                 loc_y -= 300
 
             if loc_x > max_x: max_x = loc_x
@@ -3866,6 +3875,7 @@ def update_enable_baked_outside(self, context):
 
             remove_node(mtree, ch, 'baked_combine_xyz_outside', parent=bake_target_outside_frame)
             remove_node(mtree, ch, 'baked_normal_outside', parent=bake_target_outside_frame)
+            remove_node(mtree, ch, 'end_round_outside', parent=bake_target_outside_frame)
 
         # Recover displacement midlevel and scale
         if height_root_ch and height_root_ch.special_type == 'HEIGHT':
@@ -3940,7 +3950,7 @@ def connect_to_original_node(mtree, outp, ori_to, set_default_value=False):
         if not node: continue
         # Some mix inputs has same name so use index instead
         inp = None
-        if node.type == 'MIX':
+        if node.type in {'MIX', 'MIX_SHADER'}:
             try: inp = node.inputs[con.socket_index]
             except Exception as e: print(e)
         else:

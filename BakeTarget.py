@@ -597,13 +597,21 @@ def get_baked_outside_channel_socket_to_use(mat, channel, bt=None, do_connection
 
                     ch_soc = baked_combine_xyz.outputs[0]
 
-    if ch_soc and channel.special_type == 'NORMAL':
+    if ch_soc:
 
-        baked_normal = mtree.nodes.get(channel.baked_normal_outside)
-        if baked_normal:
-            if do_connection:
-                mtree.links.new(ch_soc, baked_normal.inputs[1])
-            ch_soc = baked_normal.outputs[0]
+        if channel.special_type == 'NORMAL':
+            baked_normal = mtree.nodes.get(channel.baked_normal_outside)
+            if baked_normal:
+                if do_connection:
+                    mtree.links.new(ch_soc, baked_normal.inputs[1])
+                ch_soc = baked_normal.outputs[0]
+
+        if channel.special_type == 'ALPHA':
+            end_round = mtree.nodes.get(channel.end_round_outside)
+            if end_round:
+                if do_connection:
+                    mtree.links.new(ch_soc, end_round.inputs[0])
+                ch_soc = end_round.outputs[0]
 
     return ch_soc
 

@@ -382,6 +382,7 @@ def reconnect_yp_nodes(tree, merged_layer_ids = []):
         end_linear = nodes.get(ch.end_linear)
         end_normal_engine_filter = nodes.get(ch.end_normal_engine_filter)
         end_backface = nodes.get(ch.end_backface)
+        end_round = nodes.get(ch.end_round)
         clamp = nodes.get(ch.clamp)
         end_max_height = nodes.get(ch.end_max_height)
         end_max_height_tweak = nodes.get(ch.end_max_height_tweak)
@@ -713,6 +714,11 @@ def reconnect_yp_nodes(tree, merged_layer_ids = []):
                 rgb = create_link(tree, rgb, end_backface.inputs[0])[0]
             else: alpha = create_link(tree, alpha, end_backface.inputs[0])[0]
             create_link(tree, get_essential_node(tree, GEOMETRY)['Backfacing'], end_backface.inputs[1])
+
+        if end_round:
+            if alpha_ch and alpha_ch == ch:
+                rgb = create_link(tree, rgb, end_round.inputs[0])[0]
+            else: alpha = create_link(tree, alpha, end_round.inputs[0])[0]
 
         if yp.use_baked and (
             (ch.use_baked_vcol and not ch.disable_global_baked) or

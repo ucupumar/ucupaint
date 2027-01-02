@@ -2984,6 +2984,7 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
     any_height_ch = any([c for c in channels if c.special_type == 'HEIGHT'])
     any_vdm_ch = any([c for c in channels if c.special_type == 'VDISP'])
     any_non_clamped_ch = any([c for c in channels if c.use_clamp and c.special_type not in {'HEIGHT', 'NORMAL'}])
+    any_alpha_ch = any([c for c in channels if c.special_type == 'ALPHA'])
 
     # Checking if all channel sources are from normal channel
     # NOTE: Assuming there's only one normal channel, which what's currently possible
@@ -3036,6 +3037,13 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
         disabled_layers = [layer for layer in yp.layers if not layer.enable]
         for layer in disabled_layers:
             layer.enable = True 
+
+    # Disable alpha clip when baking
+    color_ch, alpha_ch = get_color_alpha_ch_pairs(yp)
+    ori_alpha_clip = False
+    if any_alpha_ch and alpha_ch.alpha_clip:
+        alpha_ch.alpha_clip = False
+        ori_alpha_clip = True
 
     ## Check if there no layer using the channels
     #no_layer_using = False
@@ -3109,7 +3117,6 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
 
     # Linear channel will use non color
     # And also make sure color with alpha doesn't use noncolor
-    color_ch, alpha_ch = get_color_alpha_ch_pairs(yp)
     use_noncolor = any_linear_ch and not (len(channels) == 2 and color_ch and color_ch.colorspace == 'SRGB' and color_ch in channels and alpha_ch in channels)
 
     # Get default color
@@ -3648,6 +3655,10 @@ def bake_bake_target(mat, node, bt, btprops, objs=[], do_objects_setup=True, bak
     if btprops.bake_disabled_layers:
         for layer in disabled_layers:
             layer.enable = False
+
+    # Recover alpha clip
+    if any_alpha_ch and ori_alpha_clip:
+        alpha_ch.alpha_clip = True
 
     # Recover height channel
     if height_root_ch:

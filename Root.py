@@ -3248,6 +3248,22 @@ def update_channel_alpha_blend_mode(self, context):
     mat.blend_method = self.alpha_blend_mode
     mat.shadow_method = self.alpha_shadow_mode
 
+def update_channel_alpha_clip(self, context):
+    mat = get_active_material()
+    group_tree = self.id_data
+    yp = group_tree.yp
+
+    #if not self.enable_alpha or not is_bl_newer_than(2, 80): return
+
+    check_channel_alpha_clip_node(self)
+
+    reconnect_yp_nodes(group_tree)
+    rearrange_yp_nodes(group_tree)
+
+    end_round_outside = mat.node_tree.nodes.get(self.end_round_outside)
+    if end_round_outside:
+        end_round_outside.mute = not self.alpha_clip
+
 #def update_disable_quick_toggle(self, context):
 #    yp = self
 #
@@ -3463,6 +3479,13 @@ class YPaintChannel(bpy.types.PropertyGroup):
         ),
         default = 'HASHED',
         update = update_channel_alpha_blend_mode
+    )
+
+    alpha_clip : BoolProperty(
+        name = 'Alpha Clip',
+        description = 'Cutout transparency for the final alpha value',
+        default = False,
+        update = update_channel_alpha_clip
     )
 
     use_height_as_bump : BoolProperty(
@@ -3712,6 +3735,7 @@ class YPaintChannel(bpy.types.PropertyGroup):
     end_max_height : StringProperty(default='')
     end_max_height_tweak : StringProperty(default='')
     end_backface : StringProperty(default='')
+    end_round : StringProperty(default='')
 
     # Baked nodes
     baked : StringProperty(default='')
@@ -3747,6 +3771,7 @@ class YPaintChannel(bpy.types.PropertyGroup):
     baked_combine_xyz_outside : StringProperty(default='')
     baked_normal_prep_outside : StringProperty(default='')
     baked_normal_outside : StringProperty(default='')
+    end_round_outside : StringProperty(default='')
 
     # UI related
     expand_content : BoolProperty(default=True)

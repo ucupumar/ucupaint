@@ -2144,6 +2144,11 @@ def draw_root_channels_ui(context, layout, node, show_header=False, rows=3):
                 brow.label(text='Backface Mode:')
                 brow.prop(channel, 'backface_mode', text='')
 
+                brow = bcol.row(align=True)
+                if draw_blank: brow.label(text='', icon='BLANK1')
+                brow.label(text='Alpha Clip:')
+                brow.prop(channel, 'alpha_clip', text='')
+
                 # NOTE: Combine to baked color is replaced with bake target settings
                 #brow = bcol.row(align=True)
                 #brow.active = not yp.use_baked
@@ -4223,6 +4228,10 @@ def draw_baked_ui(context, layout, node):
             rrow = row.row(align=True)
             if is_bl_newer_than(2, 80):
                 rrow.alignment = 'RIGHT'
+
+            if root_ch.special_type == 'ALPHA':
+                rrow.prop(root_ch, 'alpha_clip', toggle=True, text='Clip')
+
             rrow.menu("NODE_MT_y_baked_image_menu", text='', icon=icon)
 
         if not nchui.expand_baked_data: continue

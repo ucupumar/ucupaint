@@ -219,6 +219,15 @@ def set_float_factor_inputs_hack(tree, float_factor_input_names):
         if inp.name in float_factor_input_names and inp.subtype != 'FACTOR':
             inp.subtype = 'FACTOR'
 
+def check_channel_alpha_clip_node(channel):
+    tree = channel.id_data
+    yp = tree.yp
+
+    if channel.alpha_clip:
+        end_round = check_new_node(tree, channel, 'end_round', 'ShaderNodeMath', 'Alpha Clip')
+        end_round.operation = 'ROUND'
+    else: remove_node(tree, channel, 'end_round')
+
 def check_all_channel_ios(yp, reconnect=True, specific_layer=None, remove_props=False, force_height_output=False, hard_reset=False, yp_node=None, do_process_layers=True):
 
     #print("Checking YP IO. Specific Layer: " + str(specific_layer))
@@ -300,6 +309,8 @@ def check_all_channel_ios(yp, reconnect=True, specific_layer=None, remove_props=
                 end_backface.operation = 'SUBTRACT'
             elif ch.backface_mode == 'BACK_ONLY':
                 end_backface.operation = 'MULTIPLY'
+
+            check_channel_alpha_clip_node(ch)
 
         if not is_alpha_ch or ch.backface_mode == 'BOTH':
             remove_node(group_tree, ch, 'end_backface')
