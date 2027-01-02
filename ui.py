@@ -4338,7 +4338,10 @@ def draw_baked_ui(context, layout, node):
 
     # Export button
     row = layout.row(align=True)
-    row.operator('export_scene.gltf', text='Export As glTF...', icon='EXPORT')
+    label = 'Export Object(s) As glTF...'
+    if not yp.enable_baked_outside:
+        row.operator('wm.y_baked_outside_alert', text=label, icon='EXPORT')
+    else: row.operator('export_scene.gltf', text=label, icon='EXPORT').use_selection = True
 
     return
 
@@ -9175,6 +9178,15 @@ def check_latest_extension_version():
     else:
         ypui.extension_update_state = 'UNAVAILABLE'
 
+class YBakedOutsideAlert(bpy.types.Operator):
+    bl_idname = "wm.y_baked_outside_alert"
+    bl_label = "Baked Outside Alert"
+    bl_description = "Baked outside is not enabled yet"
+
+    def execute(self, context):
+        self.report({'ERROR'}, "Enable `Outside` on the right of `Use Baked` button before exporting!")
+        return {'CANCELLED'}
+
 class YPendingUpdate(bpy.types.Operator):
     bl_idname = "ext.y_pending_update"
     bl_label = "Pending Update"
@@ -9274,6 +9286,7 @@ classes.extend([
     YPAssetBrowserMenu,
     YPFileBrowserMenu,
     NODE_MT_copy_image_path_menu,
+    YBakedOutsideAlert,
     YPendingUpdate,
     YDisableDeveloperMode,
     YPaintUI,
